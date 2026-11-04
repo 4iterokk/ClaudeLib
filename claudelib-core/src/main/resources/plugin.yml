@@ -1,0 +1,38 @@
+name: ClaudeLib
+version: '${version}'
+main: dev.claudelib.core.ClaudeLibPlugin
+api-version: '1.21.4'
+description: Standard YAML + Java menus (GUIs) for Paper plugins.
+website: https://github.com/4iterokk/ClaudeLib
+softdepend: [PlaceholderAPI, Vault]
+load: STARTUP
+
+commands:
+  claudelib:
+    description: ClaudeLib admin commands.
+    usage: /claudelib <reload|open|list|validate|dump-registry|debug>
+    aliases: [clib]
+
+permissions:
+  claudelib.admin:
+    description: All ClaudeLib commands.
+    default: op
+    children:
+      claudelib.command.reload: true
+      claudelib.command.open: true
+      claudelib.command.list: true
+      claudelib.command.validate: true
+      claudelib.command.dump-registry: true
+      claudelib.command.debug: true
+  claudelib.command.reload:
+    default: op
+  claudelib.command.open:
+    default: op
+  claudelib.command.list:
+    default: op
+  claudelib.command.validate:
+    default: op
+  claudelib.command.dump-registry:
+    default: op
+  claudelib.command.debug:
+    default: op

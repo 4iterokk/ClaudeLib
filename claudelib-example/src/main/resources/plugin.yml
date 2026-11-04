@@ -1,0 +1,11 @@
+name: ClaudeExample
+version: '${version}'
+main: dev.claudelib.example.ExamplePlugin
+api-version: '1.21.4'
+description: Example plugin showing how to use ClaudeLib.
+depend: [ClaudeLib]
+
+commands:
+  example:
+    description: "/example — confirm menu demo, /example coins — +25 coins"
+    usage: /example [coins]

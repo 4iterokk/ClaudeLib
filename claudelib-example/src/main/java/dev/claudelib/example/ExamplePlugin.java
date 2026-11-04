@@ -1,0 +1,179 @@
+package dev.claudelib.example;
+
+import dev.claudelib.api.ClaudeLib;
+import dev.claudelib.api.ClaudeLibApi;
+import dev.claudelib.api.item.ItemTemplate;
+import dev.claudelib.api.item.PageEntry;
+import dev.claudelib.api.menu.ContextKey;
+import dev.claudelib.api.menu.LoadResult;
+import dev.claudelib.api.menu.Menu;
+import dev.claudelib.api.menu.MenuContext;
+import dev.claudelib.api.menu.MenuDefinition;
+import dev.claudelib.api.menu.MenuId;
+import dev.claudelib.api.menu.MenuItem;
+import dev.claudelib.api.menu.MenuService;
+import dev.claudelib.api.menu.PaginationSettings;
+import dev.claudelib.api.requirement.RequirementFactory;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/**
+ * Example consumer of ClaudeLib. Every snippet in docs/ is copied from the marked regions of this
+ * file and checked by {@code SnippetTest}, so the docs always compile.
+ */
+public final class ExamplePlugin extends JavaPlugin {
+
+    /** Context keys used by the example menus. */
+    public static final class Keys {
+        public static final ContextKey<Runnable> CALLBACK = ContextKey.of("callback", Runnable.class);
+        public static final ContextKey<String> REASON = ContextKey.of("reason", String.class);
+
+        private Keys() {
+        }
+    }
+
+    /** A tiny "warp" model for the paginated list. */
+    public record Warp(String name, Material icon, Location location) {
+    }
+
+    private final Map<String, Warp> warps = new HashMap<>();
+    private final Map<UUID, Integer> coins = new HashMap<>();
+
+    @Override
+    public void onEnable() {
+        for (int i = 1; i <= 40; i++) {
+            warps.put("warp" + i, new Warp("Warp " + i, i % 2 == 0 ? Material.ENDER_PEARL : Material.COMPASS,
+                    Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0).getSpawnLocation()));
+        }
+        registerExtensions();
+        loadMenus();
+        registerConfirmMenu();
+    }
+
+    private void loadMenus() {
+        // @snippet:load-yaml
+        saveResource("menus/main.yml", false);
+        saveResource("menus/warps.yml", false);
+        MenuService menus = ClaudeLib.api().menus();
+        LoadResult result = menus.loadDirectory(this, getDataFolder().toPath().resolve("menus"));
+        result.errors().forEach(e -> getLogger().warning(e.toString())); // file:line path: message
+        // @end
+    }
+
+    private void registerExtensions() {
+        // @snippet:extend
+        ClaudeLibApi api = ClaudeLib.api();
+
+        // YAML: "[claudeexample:heal] 10"
+        api.actions().register(this, "heal", ctx -> {
+            double max = ctx.player().getAttribute(Attribute.MAX_HEALTH).getValue();
+            double amount = ctx.argument().isBlank() ? max : Double.parseDouble(ctx.argument());
+            ctx.player().setHealth(Math.min(max, ctx.player().getHealth() + amount));
+        }, "[claudeexample:heal] [amount]");
+
+        // YAML: { type: claudeexample:has coins, amount: 50 }
+        api.requirements().register(this, "has coins", RequirementFactory.of(cfg -> {
+            int amount = cfg.requireInt("amount");
+            return ctx -> coins.getOrDefault(ctx.player().getUniqueId(), 0) >= amount;
+        }), "amount: <int>");
+
+        // YAML: "{claudeexample:coins}"
+        api.placeholders().register(this, "coins",
+                (ctx, key) -> String.valueOf(coins.getOrDefault(ctx.player().getUniqueId(), 0)));
+        // @end
+
+        // @snippet:item-source
+        // YAML: pagination: { slots: "10-16,19-25,28-34", source: claudeexample:warps }
+        api.items().registerSource(this, "warps", ctx -> warps.values().stream()
+                .sorted((a, b) -> a.name().compareTo(b.name()))
+                .map(warp -> PageEntry.of(warp.icon())
+                        .field("name", warp.name())                    // {item:name}
+                        .onClick(c -> {
+                            if (warp.location() != null) {
+                                c.player().teleport(warp.location());
+                            }
+                            c.session().close();
+                        }))
+                .toList());
+        // @end
+    }
+
+    private void registerConfirmMenu() {
+        // @snippet:java-builder
+        MenuDefinition confirm = Menu.builder(this, "confirm")
+                .title("<red>Are you sure? <gray>{ctx:reason}")
+                .rows(3)
+                .item(MenuItem.builder()
+                        .slot(11)
+                        .item(ItemTemplate.of(Material.LIME_WOOL).name("<green>Yes"))
+                        .onClick(ClickType.LEFT, ctx -> {
+                            ctx.context().get(Keys.CALLBACK).run();
+                            ctx.session().close();
+                        }))
+                .item(MenuItem.builder()
+                        .slot(15)
+                        .item(ItemTemplate.of(Material.RED_WOOL).name("<red>No"))
+                        .actions("[back]"))                // string actions work in Java too
+                .build();
+        ClaudeLib.api().menus().register(confirm);
+        // @end
+
+        MenuDefinition inline = Menu.builder(this, "online")
+                .title("Online players ({page}/{max_page})")
+                .rows(6)
+                .pagination(PaginationSettings.of("0-44", ctx -> Bukkit.getOnlinePlayers().stream()
+                        .map(p -> PageEntry.of(ItemTemplate.special("head-" + p.getName()).name("<aqua>{item:name}"))
+                                .field("name", p.getName()))
+                        .toList()))
+                .item(MenuItem.builder().slot(48).item(ItemTemplate.of(Material.ARROW).name("<yellow>Previous"))
+                        .actions("[page] prev"))
+                .item(MenuItem.builder().slot(50).item(ItemTemplate.of(Material.ARROW).name("<yellow>Next"))
+                        .actions("[page] next"))
+                .build();
+        ClaudeLib.api().menus().register(inline);
+    }
+
+    /** Asks for confirmation before running {@code action}. */
+    public void confirm(Player player, String reason, Runnable action) {
+        // @snippet:open-with-context
+        ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
+                MenuContext.builder()
+                        .put(Keys.CALLBACK, action)        // ContextKey<Runnable>
+                        .put(Keys.REASON, reason)          // shown via {ctx:reason}
+                        .build());
+        // @end
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player player)) {
+            return true;
+        }
+        if (args.length > 0 && args[0].equalsIgnoreCase("coins")) {
+            coins.merge(player.getUniqueId(), 25, Integer::sum);
+            player.sendMessage("You now have " + coins.get(player.getUniqueId()) + " coins.");
+            return true;
+        }
+        confirm(player, "reset coins", () -> {
+            coins.remove(player.getUniqueId());
+            player.sendMessage("Coins reset.");
+        });
+        return true;
+    }
+
+    /** For tests: all warp names. */
+    public List<String> warpNames() {
+        return warps.values().stream().map(Warp::name).sorted().toList();
+    }
+}

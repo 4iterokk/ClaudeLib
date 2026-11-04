@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <bytecodeTargetLevel target="21" />
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="claudelib.claudelib-api" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-api.main" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-api.test" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-core" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-core.main" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-core.test" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-example" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-example.main" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+      <module name="claudelib.claudelib-example.test" options="-Xlint:all,-processing,-serial,-deprecation -parameters" />
+    </option>
+  </component>
+</project>

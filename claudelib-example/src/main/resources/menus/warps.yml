@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json
+menu_title: "<dark_aqua>Warps <gray>({page}/{max_page})"
+size: 54
+
+pagination:
+  slots: "10-16,19-25,28-34"
+  source: claudeexample:warps
+
+items:
+  entry:
+    material: source              # template applied to every pagination entry
+    display_name: "<aqua>{item:name}"
+    lore:
+      - "<gray>Click to teleport"
+
+  border:
+    material: BLACK_STAINED_GLASS_PANE
+    slots: [0-9, 17, 18, 26, 27, 35, 36-53]
+    hide_tooltip: true
+    priority: 100
+
+  back:
+    material: OAK_DOOR
+    slot: 49
+    display_name: "<yellow>Back"
+    click_commands: ["[back]"]
+
+  previous_page:
+    material: ARROW
+    slot: 45
+    display_name: "<yellow>Previous page"
+    view_requirement:
+      requirements:
+        has_prev: { type: has previous page }
+    click_commands: ["[page] prev"]
+
+  next_page:
+    material: ARROW
+    slot: 53
+    display_name: "<yellow>Next page"
+    view_requirement:
+      requirements:
+        has_next: { type: has next page }
+    click_commands: ["[page] next"]

@@ -1,0 +1,39 @@
+# ClaudeLib messages (MiniMessage). <prefix> is available everywhere.
+prefix: "<dark_gray>[<gradient:#ff8a00:#e52e71>ClaudeLib</gradient><dark_gray>]</dark_gray> "
+
+help: |-
+  <prefix><gray>Commands:
+  <yellow>/<label> reload [plugin]</yellow> <gray>— reload menus (and config if no plugin)
+  <yellow>/<label> open <plugin:menu> [player] [args...]</yellow> <gray>— open a menu
+  <yellow>/<label> list [plugin]</yellow> <gray>— list menus
+  <yellow>/<label> validate <plugin:menu|file></yellow> <gray>— check a menu file
+  <yellow>/<label> dump-registry</yellow> <gray>— write registry.json
+  <yellow>/<label> debug <player></yellow> <gray>— show session state
+no-permission: "<prefix><red>You do not have permission."
+players-only: "<prefix><red>Only players can open menus."
+usage: "<prefix><gray>Usage: <yellow><usage>"
+args-usage: "<prefix><red>Usage: <usage>"
+menu-not-found: "<prefix><red>Menu <white><menu></white> not found."
+plugin-not-found: "<prefix><red>Plugin <white><plugin></white> not found."
+player-not-found: "<prefix><red>Player <white><player></white> is not online."
+file-not-found: "<prefix><red>File <white><file></white> not found (paths are relative to plugins/)."
+reload-config: "<prefix><green>Reloaded config.yml and messages.yml."
+reload-done: "<prefix><green>Reloaded <white><count></white> menus of <white><plugin></white> (<errors> problems)."
+reload-failed: "<prefix><red>Reload of <plugin> failed: <error>"
+opened: "<prefix><gray>Open <white><menu></white> for <white><player></white>: <yellow><result>"
+list-header: "<prefix><gray><count> menus:"
+list-entry: " <dark_gray>-</dark_gray> <white><menu></white> <gray>(<source>) <dark_gray><commands>"
+validate-ok: "<prefix><green><file>: no problems."
+validate-header: "<prefix><yellow><file>: <count> problem(s):"
+validate-java: "<prefix><gray><menu> was built in Java; nothing to validate."
+error-line: " <red><error>"
+warning-line: " <yellow><error>"
+dump-done: "<prefix><green>Wrote <white><file>"
+dump-failed: "<prefix><red>Could not write registry.json: <error>"
+debug-none: "<prefix><gray><player> has no open menu."
+debug: |-
+  <prefix><gray>Session of <white><player></white>:
+   <gray>menu: <white><menu></white>  page: <white><page></white>
+   <gray>state: <white><state></white>
+   <gray>args: <white><args></white>
+   <gray>history: <white><history></white>

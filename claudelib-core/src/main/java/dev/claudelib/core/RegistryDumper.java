@@ -1,0 +1,90 @@
+package dev.claudelib.core;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.claudelib.core.parse.MenuParser;
+import dev.claudelib.core.registry.OwnedRegistry;
+import dev.claudelib.core.text.TextPipeline;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Comparator;
+
+/** Writes {@code registry.json}: everything a menu author (or agent) can reference. */
+public final class RegistryDumper {
+
+    private RegistryDumper() {
+    }
+
+    public static JsonObject dump(Core core) {
+        JsonObject root = new JsonObject();
+        root.addProperty("claudelib_version", core.plugin().getPluginMeta().getVersion());
+        root.add("actions", entries(core.actions().raw().entries()));
+        root.add("requirements", entries(core.requirements().raw().entries()));
+        JsonArray placeholders = new JsonArray();
+        for (String b : TextPipeline.BUILTINS) {
+            JsonObject o = new JsonObject();
+            o.addProperty("key", "{" + b + "}");
+            o.addProperty("owner", core.plugin().getName());
+            placeholders.add(o);
+        }
+        for (OwnedRegistry.Entry<?> e : sorted(core.placeholderRegistry().raw().entries())) {
+            JsonObject o = new JsonObject();
+            o.addProperty("key", "{" + e.key() + "}");
+            o.addProperty("owner", e.owner().getName());
+            placeholders.add(o);
+        }
+        root.add("placeholders", placeholders);
+        root.add("item_sources", entries(core.sources().raw().entries()));
+        JsonArray menus = new JsonArray();
+        core.menus().menus().stream().sorted(Comparator.comparing(m -> m.id().toString())).forEach(m -> {
+            JsonObject o = new JsonObject();
+            o.addProperty("id", m.id().toString());
+            o.addProperty("owner", m.owner().getName());
+            o.addProperty("source", m.source().map(Path::toString).orElse("java"));
+            JsonArray cmds = new JsonArray();
+            m.openCommands().forEach(cmds::add);
+            o.add("open_commands", cmds);
+            o.addProperty("items", m.items().size());
+            menus.add(o);
+        });
+        root.add("menus", menus);
+        JsonObject keys = new JsonObject();
+        JsonArray menuKeys = new JsonArray();
+        MenuParser.MENU_KEYS.forEach(menuKeys::add);
+        JsonArray itemKeys = new JsonArray();
+        MenuParser.ITEM_KEYS.forEach(itemKeys::add);
+        keys.add("menu", menuKeys);
+        keys.add("item", itemKeys);
+        root.add("yaml_keys", keys);
+        return root;
+    }
+
+    public static Path write(Core core) throws IOException {
+        Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+        Path out = core.plugin().getDataFolder().toPath().resolve("registry.json");
+        Files.createDirectories(out.getParent());
+        Files.writeString(out, gson.toJson(dump(core)), StandardCharsets.UTF_8);
+        return out;
+    }
+
+    private static <T> JsonArray entries(Collection<OwnedRegistry.Entry<T>> entries) {
+        JsonArray arr = new JsonArray();
+        for (OwnedRegistry.Entry<?> e : sorted(entries)) {
+            JsonObject o = new JsonObject();
+            o.addProperty("key", e.key());
+            o.addProperty("owner", e.owner().getName());
+            o.addProperty("usage", e.usage());
+            arr.add(o);
+        }
+        return arr;
+    }
+
+    private static <T> java.util.List<OwnedRegistry.Entry<T>> sorted(Collection<OwnedRegistry.Entry<T>> entries) {
+        return entries.stream().sorted(Comparator.comparing(OwnedRegistry.Entry::key)).toList();
+    }
+}

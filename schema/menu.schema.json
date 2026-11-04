@@ -1,0 +1,426 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json",
+  "title": "ClaudeLib menu",
+  "description": "A ClaudeLib (DeluxeMenus-style) menu file. Add '# yaml-language-server: $schema=<this url>' to the top of a menu file for IDE validation.",
+  "type": "object",
+  "required": [
+    "menu_title"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+$",
+      "description": "Menu id; defaults to the file name."
+    },
+    "menu_title": {
+      "type": "string",
+      "description": "Title; placeholders resolved per viewer."
+    },
+    "size": {
+      "type": "integer",
+      "enum": [
+        9,
+        18,
+        27,
+        36,
+        45,
+        54
+      ]
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    },
+    "inventory_type": {
+      "type": "string",
+      "enum": [
+        "CHEST",
+        "HOPPER",
+        "DISPENSER",
+        "DROPPER",
+        "BARREL",
+        "SHULKER_BOX"
+      ]
+    },
+    "text_format": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "minimessage",
+        "legacy"
+      ]
+    },
+    "open_command": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/?[a-z0-9_-]+$"
+          }
+        }
+      ]
+    },
+    "register_command": {
+      "type": "boolean"
+    },
+    "args": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Named command args, readable as {arg:<name>}."
+    },
+    "args_usage_message": {
+      "type": "string"
+    },
+    "update_interval": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Ticks; items with update: true re-render."
+    },
+    "open_requirement": {
+      "$ref": "#/$defs/requirementBlock"
+    },
+    "open_commands": {
+      "$ref": "#/$defs/actionList"
+    },
+    "close_commands": {
+      "$ref": "#/$defs/actionList"
+    },
+    "open_sound": {
+      "type": "string",
+      "description": "\"key volume pitch\", e.g. \"minecraft:block.chest.open 1 1\""
+    },
+    "pagination": {
+      "$ref": "#/$defs/pagination"
+    },
+    "items": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "not": {
+    "required": [
+      "size",
+      "rows"
+    ]
+  },
+  "$defs": {
+    "actionList": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\s*(<[a-z_]+=[^>]*>\\s*)*\\[[^\\]]+\\].*$"
+          }
+        }
+      ],
+      "description": "Action lines: \"<delay=20> <chance=50> [type] arguments\"."
+    },
+    "requirementBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirements"
+      ],
+      "properties": {
+        "requirements": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/requirement"
+          }
+        },
+        "minimum_requirements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stop_at_success": {
+          "type": "boolean"
+        },
+        "deny_commands": {
+          "$ref": "#/$defs/actionList"
+        }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Built-in (has permission, string equals, ==, >=, has item, cooldown, ...) or plugin:type. Prefix ! to invert."
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "success_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "deny_commands": {
+          "$ref": "#/$defs/actionList"
+        }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slots",
+        "source"
+      ],
+      "properties": {
+        "slots": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_-]+$"
+        },
+        "empty_item": {
+          "$ref": "#/$defs/item"
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "material"
+      ],
+      "properties": {
+        "material": {
+          "type": "string",
+          "description": "Bukkit Material (STONE, minecraft:stone) or special: head-<name>, basehead-<base64>, placeholder-<%papi%>, source (pagination entry template)."
+        },
+        "slot": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$"
+            }
+          ],
+          "description": "Single slot or range string like \"10-16\"."
+        },
+        "slots": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "List of slots/ranges, or a range string \"0-8,17\"."
+        },
+        "priority": {
+          "type": "integer",
+          "description": "Lower = higher priority. First visible item wins a slot; equal priority: later item wins."
+        },
+        "update": {
+          "type": "boolean",
+          "description": "Re-render on update_interval."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "dynamic_amount": {
+          "type": "string",
+          "description": "Placeholder text resolving to a number, clamped 1..99."
+        },
+        "display_name": {
+          "type": "string",
+          "description": "MiniMessage or legacy text. Italic disabled by default."
+        },
+        "lore": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "enchantments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "key:level, e.g. sharpness:5 or minecraft:sharpness:5"
+          }
+        },
+        "item_flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Bukkit ItemFlag or ALL"
+          }
+        },
+        "unbreakable": {
+          "type": "boolean"
+        },
+        "glow": {
+          "type": "boolean",
+          "description": "Enchantment glint override."
+        },
+        "hide_tooltip": {
+          "type": "boolean"
+        },
+        "tooltip_style": {
+          "type": "string",
+          "description": "Namespaced key."
+        },
+        "custom_model_data": {
+          "type": "integer"
+        },
+        "item_model": {
+          "type": "string",
+          "description": "Namespaced key (1.21.4 item_model)."
+        },
+        "skull_owner": {
+          "type": "string",
+          "description": "Player name, UUID, texture:<base64> or url:<textures url>. Placeholders allowed."
+        },
+        "color": {
+          "type": "string",
+          "description": "#RRGGBB or r,g,b (leather armor, potions)."
+        },
+        "potion_effects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "type;duration;amplifier"
+          }
+        },
+        "banner_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "COLOR:PATTERN"
+          }
+        },
+        "trim": {
+          "type": "string",
+          "description": "material:pattern, e.g. gold:sentry"
+        },
+        "nbt_pdc": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "namespace:key: value (stored as PDC strings)."
+        },
+        "view_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "click_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "click_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "left_click_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "left_click_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "right_click_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "right_click_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "shift_left_click_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "shift_left_click_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "shift_right_click_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "shift_right_click_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "middle_click_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "middle_click_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "drop_click_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "drop_click_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        },
+        "number_key_commands": {
+          "$ref": "#/$defs/actionList"
+        },
+        "number_key_requirement": {
+          "$ref": "#/$defs/requirementBlock"
+        }
+      }
+    }
+  }
+}
