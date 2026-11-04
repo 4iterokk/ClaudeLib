@@ -4,6 +4,7 @@
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-api/claudelib.claudelib-api.main.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-api/claudelib.claudelib-api.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.main.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.test.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.test.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-example/claudelib.claudelib-example.main.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-example/claudelib.claudelib-example.main.iml" />
     </modules>
   </component>
