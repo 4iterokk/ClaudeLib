@@ -1,0 +1,25 @@
+# ClaudeLib
+
+> Paper 1.21.4+ library plugin: one standard menu (GUI) format for all plugins. Menus come from
+> DeluxeMenus-style YAML or a fluent Java builder and produce the same immutable MenuDefinition.
+> Safe by default (no item duplication), extensible (custom actions, requirements, placeholders,
+> pagination sources), agent-friendly (JSON Schema, validate command, registry dump).
+
+## Docs
+
+- [Agent guide](docs/AGENT_GUIDE.md): dependency setup, 5 copy-paste recipes, all keys, common mistakes. Start here.
+- [YAML syntax](docs/SYNTAX.md): every menu and item key, requirement blocks, placeholders, pagination, errors.
+- [Actions](docs/ACTIONS.md): `[type] args` lines, modifiers, escaping.
+- [Requirements](docs/REQUIREMENTS.md): built-in requirement types and their keys.
+- [Recipes](docs/RECIPES.md): confirm dialogs, paginated lists, tabs, shops, live items.
+
+## Machine-readable
+
+- [schema/menu.schema.json](schema/menu.schema.json): JSON Schema (draft 2020-12) for menu files.
+- `/claudelib validate <plugin:menu|file>`: errors with file, line, YAML path and hints.
+- `/claudelib dump-registry`: writes plugins/ClaudeLib/registry.json with every registered action, requirement, placeholder, item source and menu.
+
+## Code
+
+- [claudelib-api](claudelib-api/src/main/java/dev/claudelib/api): public API (compileOnly dependency).
+- [claudelib-example](claudelib-example/src/main/java/dev/claudelib/example/ExamplePlugin.java): working example; all doc snippets come from here.

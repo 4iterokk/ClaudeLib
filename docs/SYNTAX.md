@@ -1,0 +1,165 @@
+# ClaudeLib menu syntax
+
+Menus live in the owning plugin's folder, by convention `plugins/<Plugin>/menus/*.yml`, loaded with
+`ClaudeLib.api().menus().loadDirectory(plugin, path)` (recursive). The file name without `.yml`
+(lower-cased, other characters → `_`) is the menu id unless `id:` is set. The full id is
+`<plugin namespace>:<id>`, where the namespace is the plugin name in lower case.
+
+The JSON Schema [`schema/menu.schema.json`](../schema/menu.schema.json) lists exactly the keys the
+parser accepts (a unit test keeps them in sync). Add this first line for IDE validation:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json
+```
+
+## Error handling
+
+Loading never throws. Every problem is a `ConfigError` printed as
+`SEVERITY file:line path: message (hint)`, e.g.
+
+```
+ERROR kits.yml:31 items.vip_kit.material: Unknown material 'DIAMOND_SWORDD' (did you mean 'DIAMOND_SWORD'?)
+WARNING kits.yml:4 update_intervl: Unknown key 'update_intervl' (ignored) (did you mean 'update_interval'?)
+```
+
+- A bad **item** (unknown material, bad slot, unknown action, ...) skips that item.
+- A bad **menu-level** key (size, title, open requirement, pagination, ...) prevents the menu from
+  being registered.
+- Unknown keys are warnings. Unknown *namespaced* actions/requirement types (`plugin:key`) are
+  warnings too: the other plugin may register them later; they are resolved when used.
+
+## Menu-level keys
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `id` | string | file name | `[a-z0-9_-]+`, unique per plugin |
+| `menu_title` | text | **required** | Placeholders are resolved per viewer. When the resolved title changes (e.g. `{page}`), the inventory is reopened with the new title. |
+| `size` | int | `27` | 9..54, multiple of 9. Ignored for non-chest types. |
+| `rows` | int | `3` | 1..6. Mutually exclusive with `size`. |
+| `inventory_type` | enum | `CHEST` | `CHEST`, `HOPPER`, `DISPENSER`, `DROPPER`, `BARREL`, `SHULKER_BOX` |
+| `text_format` | enum | config `default-text-format` | `auto`, `minimessage`, `legacy` |
+| `open_command` | text or list | — | Commands that open the menu, registered at runtime (`/kits`). If taken, `/<namespace>:<name>` still works. |
+| `register_command` | bool | `true` if `open_command` set | Set `false` to declare but not register. |
+| `args` | list | — | Named command arguments: `/kits <target>` → `{arg:target}`. The last arg receives all remaining words. |
+| `args_usage_message` | text | generic | Sent when fewer args than declared are given. |
+| `update_interval` | int (ticks) | `0` | Re-renders items with `update: true` every N ticks. |
+| `open_requirement` | requirement block | — | Must pass to open. Its deny actions run on failure (no session exists yet). |
+| `open_commands` | action list | — | Run after the menu opened. |
+| `close_commands` | action list | — | Run when the player closes the menu (not when switching to another menu, reloading or quitting). |
+| `open_sound` | text | — | `"<key> [volume] [pitch]"`, e.g. `"minecraft:block.chest.open 1 1"` |
+| `pagination` | block | — | See [Pagination](#pagination). |
+| `items` | map | — | Item key → item definition. |
+
+## Item keys
+
+| Key | Type | Description |
+|---|---|---|
+| `material` | text | **Required.** A Bukkit material (`STONE`, `minecraft:stone`), or a special: `head-<name or {player}>`, `basehead-<base64 texture>`, `placeholder-<%papi_or_{placeholder}%>` (resolves to a material name per viewer), `source` (pagination entry template). `AIR` renders an empty slot. |
+| `slot` | int or text | `13` or `"10-16"` |
+| `slots` | list or text | `[0-8, 17, "36-44"]` or `"0-8,17"`. `slot` and `slots` may be combined. |
+| `priority` | int | Default `0`. **Lower number = higher priority.** For each slot the items are tried in priority order; the first whose `view_requirement` passes is shown. Equal priority: the item declared later wins. |
+| `update` | bool | Re-render on `update_interval`. |
+| `amount` | int | 1..99 |
+| `dynamic_amount` | text | Placeholder text resolving to a number (clamped 1..99). |
+| `display_name` | text | Italic is disabled unless the text sets it. |
+| `lore` | list or text | One component per line. A line whose placeholder resolves to text with newlines expands into several lines. |
+| `enchantments` | list | `key:level` (`sharpness:5`, `minecraft:sharpness:5`). Unsafe levels allowed. |
+| `item_flags` | list | Bukkit `ItemFlag` names or `ALL`. |
+| `unbreakable` | bool | |
+| `glow` | bool | Enchantment glint override. |
+| `hide_tooltip` | bool | Hides the tooltip entirely. |
+| `tooltip_style` | key | 1.21.4 tooltip style (`namespace:key`). |
+| `custom_model_data` | int | |
+| `item_model` | key | 1.21.4 item model (`namespace:key`). |
+| `skull_owner` | text | Player name, UUID, `texture:<base64>` or `url:<textures.minecraft.net url or hash>`. Placeholders allowed. Online players resolve instantly; offline names are fetched asynchronously and cached. |
+| `color` | text | `#RRGGBB` or `r,g,b` — leather armor and potions. |
+| `potion_effects` | list | `type;duration_ticks;amplifier`, e.g. `speed;200;1`. |
+| `banner_patterns` | list | `COLOR:PATTERN`, e.g. `RED:STRIPE_TOP`. |
+| `trim` | text | `material:pattern`, e.g. `gold:sentry`. |
+| `nbt_pdc` | map | `namespace:key: value` stored as PDC strings (placeholders allowed). |
+| `view_requirement` | block | Decides visibility. Its success/deny actions never run. |
+| `click_requirement` | block | Checked before any click handler of this item. |
+| `click_commands` | action list | Runs for any click without a more specific handler. |
+| `<kind>_commands` | action list | Kinds: `left_click`, `right_click`, `shift_left_click`, `shift_right_click`, `middle_click`, `drop_click`, `number_key`. A specific kind with actions wins over `click_commands`. |
+| `<kind>_requirement` | block | Checked (after `click_requirement`) for clicks of that kind. |
+
+Click order: `MenuClickEvent` → `click_requirement` → `<kind>_requirement` → actions of the
+specific kind (or `click_commands`) → pagination entry `onClick` (Java).
+
+## Requirement blocks
+
+```yaml
+view_requirement:              # also click_requirement, open_requirement, <kind>_requirement
+  minimum_requirements: 1      # optional; default: every non-optional entry must pass
+  stop_at_success: false       # with minimum: stop once reached
+  requirements:
+    vip:                       # entry name (free text)
+      type: has permission     # see REQUIREMENTS.md; prefix ! to invert
+      permission: shop.vip     # type-specific keys
+      optional: false          # an optional entry may fail without failing the block
+      success_commands: []     # run when this entry passes (not for view requirements)
+      deny_commands: []        # run when this entry fails (not for view requirements)
+  deny_commands:               # run when the whole block fails (not for view requirements)
+    - "[message] <red>VIP only"
+```
+
+## Action lines
+
+`"<modifiers> [type] arguments"` — see [ACTIONS.md](ACTIONS.md). A single string is accepted
+where a list is expected.
+
+## Text
+
+- `text_format: auto` (default) parses MiniMessage when the text contains a `<tag>`, otherwise
+  legacy `&` codes (`&a`, `&l`, `&#RRGGBB`). `minimessage` / `legacy` force a format.
+- Names and lore are not italic unless the text says so.
+
+## Placeholders
+
+| Placeholder | Value |
+|---|---|
+| `{player}` `{player_uuid}` `{player_displayname}` `{player_world}` | viewer |
+| `{menu_id}` | `plugin:id` |
+| `{page}` `{max_page}` | 1-based pagination |
+| `{arg:<name>}` | command / `[open]` / `MenuContext` args (empty if missing) |
+| `{state:<key>}` | session variable set by `[set_state]` (empty if missing) |
+| `{ctx:<key>}` | `String.valueOf` of a Java `MenuContext` value |
+| `{item:<field>}` | field of the pagination entry being rendered/clicked |
+| `{<namespace>:<key>}` | custom provider registered by a plugin |
+| `%...%` | PlaceholderAPI, if installed |
+
+Resolution order: built-in → custom providers → PlaceholderAPI → text parsing. Values of `{player}`,
+`{arg:*}`, `{state:*}`, `{ctx:*}` and custom providers are escaped before MiniMessage parsing, so a
+player cannot inject tags. PlaceholderAPI values with legacy colours are converted. In command
+actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`.
+Unknown placeholders are left as written.
+
+## Pagination
+
+```yaml
+pagination:
+  slots: "10-16,19-25,28-34"   # filled in order with entries of the current page
+  source: myplugin:kits         # an ItemSource registered via the Java API
+  empty_item:                   # optional: shown in unused pagination slots
+    material: GRAY_DYE
+    display_name: " "
+items:
+  entry:
+    material: source            # optional template applied on top of every entry
+    display_name: "<aqua>{item:name}"
+    lore: ["<gray>Price: {item:price}"]
+    click_commands: ["[message] You picked {item:name}"]
+```
+
+Pagination slots show entries first; slots without an entry show `empty_item` if set, otherwise
+regular items. `[page] next|prev|first|last|N` changes the page; `has next page` /
+`has previous page` requirements hide arrows.
+
+## Sessions, history and reload
+
+- Opening a menu while another is open switches to it and pushes the previous one (menu, args,
+  page, state) onto a history stack (max 16). `[back]` returns to it; with no history `[back]` closes.
+- Opening or closing from inside a click handler is deferred to the next tick.
+- `/claudelib reload [plugin]` re-parses the plugin's menu directories asynchronously, swaps them in
+  on the main thread and — with `reopen-on-reload: true` — reopens the menus players had open.
+  Menus built in Java are kept.

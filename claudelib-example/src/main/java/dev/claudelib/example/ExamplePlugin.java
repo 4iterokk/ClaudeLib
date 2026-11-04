@@ -34,6 +34,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class ExamplePlugin extends JavaPlugin {
 
+    // @snippet:context-keys
     /** Context keys used by the example menus. */
     public static final class Keys {
         public static final ContextKey<Runnable> CALLBACK = ContextKey.of("callback", Runnable.class);
@@ -42,6 +43,7 @@ public final class ExamplePlugin extends JavaPlugin {
         private Keys() {
         }
     }
+    // @end
 
     /** A tiny "warp" model for the paginated list. */
     public record Warp(String name, Material icon, Location location) {

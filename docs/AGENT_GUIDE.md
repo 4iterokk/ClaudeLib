@@ -1,0 +1,285 @@
+# ClaudeLib — Agent Guide
+
+> Paste this file into another project's `CLAUDE.md` (or link it) so coding agents can build menus
+> with ClaudeLib without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
+> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md).
+
+## What it is
+
+ClaudeLib is a **Paper 1.21.4+** library plugin that gives every plugin one standard menu (GUI)
+format. A menu comes from **YAML** (DeluxeMenus-style) **or** a fluent **Java builder**; both produce
+the same immutable `MenuDefinition`. ClaudeLib handles rendering, placeholders, click actions,
+requirements, pagination, live updates, `[back]` history, open commands and **anti-dupe safety**
+(every click in a menu is cancelled, menu items carry a PDC marker and are purged if they leak).
+
+## Add the dependency
+
+```kotlin
+// build.gradle.kts
+repositories {
+    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://jitpack.io")
+}
+dependencies {
+    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    compileOnly("com.github.4iterokk.ClaudeLib:claudelib-api:<tag>") // or dev.claudelib:claudelib-api via mavenLocal
+}
+```
+
+```yaml
+# plugin.yml (classic plugin.yml, not paper-plugin.yml)
+depend: [ClaudeLib]
+```
+
+Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
+
+## Mental model
+
+| Thing | Where | Notes |
+|---|---|---|
+| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()` |
+| `MenuId` | `plugin:id` | `MenuId.of(this, "kits")` → `yourplugin:kits` (plugin name lower-cased) |
+| `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
+| `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
+| `MenuContext` | passed on open | typed `ContextKey<T>` values (`{ctx:key}`) + string args (`{arg:name}`) |
+| Action line | `"[type] args"` | `"<delay=20> <chance=50> [message] Hi"` |
+| Requirement block | YAML map | `requirements:` + optional `minimum_requirements`, `deny_commands` |
+
+Your extensions are namespaced by your plugin name: action `heal` from `ClaudeExample` is used as
+`[claudeexample:heal]`, placeholder `coins` as `{claudeexample:coins}`, requirement `has coins` as
+`type: claudeexample:has coins`, item source `warps` as `source: claudeexample:warps`.
+Everything you register is removed automatically when your plugin disables.
+
+## Recipe 1 — load YAML menus
+
+<!-- snippet:load-yaml -->
+```java
+saveResource("menus/main.yml", false);
+saveResource("menus/warps.yml", false);
+MenuService menus = ClaudeLib.api().menus();
+LoadResult result = menus.loadDirectory(this, getDataFolder().toPath().resolve("menus"));
+result.errors().forEach(e -> getLogger().warning(e.toString())); // file:line path: message
+```
+
+```yaml
+# src/main/resources/menus/main.yml  (id = file name: main)
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json
+menu_title: "<gold>Main menu"
+rows: 3
+open_command: [mainmenu]
+items:
+  filler:
+    material: GRAY_STAINED_GLASS_PANE
+    slots: [0-26]
+    hide_tooltip: true
+    priority: 100          # lower number = higher priority; filler loses everywhere
+  close:
+    material: BARRIER
+    slot: 22
+    display_name: "<red>Close"
+    click_commands: ["[close]"]
+```
+
+## Recipe 2 — open with context
+
+<!-- snippet:context-keys -->
+```java
+/** Context keys used by the example menus. */
+public static final class Keys {
+    public static final ContextKey<Runnable> CALLBACK = ContextKey.of("callback", Runnable.class);
+    public static final ContextKey<String> REASON = ContextKey.of("reason", String.class);
+
+    private Keys() {
+    }
+}
+```
+
+<!-- snippet:open-with-context -->
+```java
+ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
+        MenuContext.builder()
+                .put(Keys.CALLBACK, action)        // ContextKey<Runnable>
+                .put(Keys.REASON, reason)          // shown via {ctx:reason}
+                .build());
+```
+
+`open(...)` returns `OpenResult`: `OPENED`, `SCHEDULED` (called from a click handler or async — it
+opens next tick), `DENIED` (open requirement failed) or `CANCELLED` (`MenuOpenEvent` cancelled).
+
+## Recipe 3 — Java builder
+
+<!-- snippet:java-builder -->
+```java
+MenuDefinition confirm = Menu.builder(this, "confirm")
+        .title("<red>Are you sure? <gray>{ctx:reason}")
+        .rows(3)
+        .item(MenuItem.builder()
+                .slot(11)
+                .item(ItemTemplate.of(Material.LIME_WOOL).name("<green>Yes"))
+                .onClick(ClickType.LEFT, ctx -> {
+                    ctx.context().get(Keys.CALLBACK).run();
+                    ctx.session().close();
+                }))
+        .item(MenuItem.builder()
+                .slot(15)
+                .item(ItemTemplate.of(Material.RED_WOOL).name("<red>No"))
+                .actions("[back]"))                // string actions work in Java too
+        .build();
+ClaudeLib.api().menus().register(confirm);
+```
+
+Builder methods mirror YAML keys in camelCase; the only alias is `display_name` ↔ `.name(...)`.
+`ctx.session()` throws if there is no session (only during open-requirement deny actions).
+
+## Recipe 4 — custom action, requirement, placeholder
+
+<!-- snippet:extend -->
+```java
+ClaudeLibApi api = ClaudeLib.api();
+
+// YAML: "[claudeexample:heal] 10"
+api.actions().register(this, "heal", ctx -> {
+    double max = ctx.player().getAttribute(Attribute.MAX_HEALTH).getValue();
+    double amount = ctx.argument().isBlank() ? max : Double.parseDouble(ctx.argument());
+    ctx.player().setHealth(Math.min(max, ctx.player().getHealth() + amount));
+}, "[claudeexample:heal] [amount]");
+
+// YAML: { type: claudeexample:has coins, amount: 50 }
+api.requirements().register(this, "has coins", RequirementFactory.of(cfg -> {
+    int amount = cfg.requireInt("amount");
+    return ctx -> coins.getOrDefault(ctx.player().getUniqueId(), 0) >= amount;
+}), "amount: <int>");
+
+// YAML: "{claudeexample:coins}"
+api.placeholders().register(this, "coins",
+        (ctx, key) -> String.valueOf(coins.getOrDefault(ctx.player().getUniqueId(), 0)));
+```
+
+`ctx.argument()` is the text after `]` with placeholders resolved. Throw
+`RequirementConfigException` from a factory for bad YAML; it becomes a load error with file and line.
+
+## Recipe 5 — paginated list
+
+<!-- snippet:item-source -->
+```java
+// YAML: pagination: { slots: "10-16,19-25,28-34", source: claudeexample:warps }
+api.items().registerSource(this, "warps", ctx -> warps.values().stream()
+        .sorted((a, b) -> a.name().compareTo(b.name()))
+        .map(warp -> PageEntry.of(warp.icon())
+                .field("name", warp.name())                    // {item:name}
+                .onClick(c -> {
+                    if (warp.location() != null) {
+                        c.player().teleport(warp.location());
+                    }
+                    c.session().close();
+                }))
+        .toList());
+```
+
+```yaml
+menu_title: "<dark_aqua>Warps <gray>({page}/{max_page})"
+size: 54
+pagination:
+  slots: "10-16,19-25,28-34"
+  source: claudeexample:warps
+items:
+  entry:
+    material: source          # template applied to every entry (name/lore/actions)
+    display_name: "<aqua>{item:name}"
+  next_page:
+    material: ARROW
+    slot: 53
+    view_requirement: { requirements: { n: { type: has next page } } }
+    click_commands: ["[page] next"]
+```
+
+## Menu keys
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `id` | string | file name | `[a-z0-9_-]+` |
+| `menu_title` | text | **required** | placeholders allowed; title changes trigger a reopen |
+| `size` / `rows` | int | 27 / 3 | mutually exclusive; size 9..54 multiple of 9 |
+| `inventory_type` | enum | `CHEST` | `CHEST HOPPER DISPENSER DROPPER BARREL SHULKER_BOX` |
+| `text_format` | enum | config (`auto`) | `auto` = MiniMessage if text has `<tag>`, else legacy `&` |
+| `open_command` | string/list | — | registered dynamically; `register_command: false` to skip |
+| `args` / `args_usage_message` | list / text | — | `/cmd <a> <b>` → `{arg:a}`; last arg takes the rest |
+| `update_interval` | ticks | 0 | items with `update: true` re-render |
+| `open_requirement` | block | — | checked before opening; deny actions run on failure |
+| `open_commands` / `close_commands` | actions | — | close actions only on a real close (not on switch) |
+| `open_sound` | text | — | `"minecraft:block.chest.open 1 1"` |
+| `pagination` | block | — | `slots`, `source`, `empty_item` |
+| `items` | map | — | item key → item |
+
+## Item keys
+
+| Key | Notes |
+|---|---|
+| `material` | `STONE`, `minecraft:stone`, `head-<name>`, `basehead-<base64>`, `placeholder-<%papi%>`, `source` |
+| `slot` / `slots` | `13`, `"10-16"`, `[0-8, 17, "36-44"]` |
+| `priority` | lower wins; first item whose `view_requirement` passes is shown; tie → later item |
+| `update` | re-render every `update_interval` |
+| `amount` / `dynamic_amount` | 1..99 / placeholder text |
+| `display_name`, `lore` | text; a lore line resolving to multi-line text expands |
+| `enchantments` | `["sharpness:5"]` |
+| `item_flags` | Bukkit `ItemFlag` names or `ALL` |
+| `unbreakable`, `glow`, `hide_tooltip` | booleans |
+| `tooltip_style`, `item_model` | namespaced keys |
+| `custom_model_data` | int |
+| `skull_owner` | name, uuid, `texture:<base64>`, `url:<textures url>` |
+| `color` | `#RRGGBB` or `r,g,b` |
+| `potion_effects` | `["speed;200;1"]` |
+| `banner_patterns` | `["RED:STRIPE_TOP"]` |
+| `trim` | `gold:sentry` |
+| `nbt_pdc` | `{ "myplugin:id": "x" }` |
+| `view_requirement` | block deciding visibility (its actions never run) |
+| `click_commands` / `click_requirement` | any click (fallback) |
+| `left_click_*`, `right_click_*`, `shift_left_click_*`, `shift_right_click_*`, `middle_click_*`, `drop_click_*`, `number_key_*` | `_commands` / `_requirement`; specific click wins over `click_commands` |
+
+## Actions
+
+`[player] cmd` · `[console] cmd` · `[op] cmd` (off by default) · `[message] text` ·
+`[broadcast] text` · `[actionbar] text` · `[title] title;subtitle;in;stay;out` ·
+`[sound] key vol pitch` · `[open] menu|plugin:menu args...` · `[back]` · `[close]` · `[refresh]` ·
+`[page] next|prev|first|last|N` · `[connect] server` · `[give_money] n` / `[take_money] n` (Vault) ·
+`[set_state] key=value` · `[yourplugin:key] args`. Modifiers: `<delay=ticks>`, `<chance=0-100>`.
+
+## Requirements
+
+`has permission` · `string equals` · `string equals ignorecase` · `string contains` ·
+`regex matches` · `==` `!=` `>` `>=` `<` `<=` (`input`/`output`) · `has item` · `has exp` ·
+`has money` · `is near` · `cooldown` (`key`, `ticks`) · `has next page` · `has previous page` ·
+`yourplugin:type`. Prefix any type with `!` to invert. Block keys: `requirements`,
+`minimum_requirements`, `stop_at_success`, `deny_commands`; entry keys: `type`, `optional`,
+`success_commands`, `deny_commands` + type-specific keys.
+
+## Placeholders
+
+`{player}` `{player_uuid}` `{player_displayname}` `{player_world}` `{menu_id}` `{page}` `{max_page}`
+`{arg:name}` `{state:key}` `{ctx:key}` `{item:field}` `{yourplugin:key}` and PlaceholderAPI `%...%`.
+Order: built-in → custom → PAPI → MiniMessage/legacy parsing. Player-controlled values are escaped
+(no tag injection; `;`, newlines and leading `/` stripped in command actions).
+
+## Common mistakes
+
+1. **Missing `depend: [ClaudeLib]`** → `ClaudeLib.api()` throws `IllegalStateException`.
+2. **Bare ids for other plugins' menus** — `[open] kits` means *your* namespace; use `[open] otherplugin:kits`.
+3. **Requirement entries not under `requirements:`** — a block is `{ requirements: { name: { type: ... } } }`.
+4. **Priority backwards** — *lower* number wins. Fillers should have a *high* number (e.g. 100).
+5. **Expecting `view_requirement` deny actions to run** — they never do (they would spam on render).
+6. **Opening/closing inventories yourself inside a click handler** — use `ctx.run("[open] x")`,
+   `menus().open(...)` or `ctx.session().close()`; ClaudeLib defers them to the next tick.
+7. **Modifying `session.inventory()` directly** — it is re-rendered; use state + `refresh()`.
+8. **Registering actions after loading menus** — namespaced unknown actions only warn and resolve
+   when run, but built-in typos (`[mesage]`) are errors. Register extensions *before* `loadDirectory`.
+9. **Blocking I/O in an `ItemSource` or placeholder** — they run on the main thread every render.
+10. **`[op]`** is disabled unless `allow-op-action: true` in `plugins/ClaudeLib/config.yml`.
+
+## Verify your work
+
+- `/claudelib validate yourplugin:menu` or `/claudelib validate YourPlugin/menus/x.yml` — every
+  error/warning with `file:line path: message (hint)`.
+- `/claudelib dump-registry` → `plugins/ClaudeLib/registry.json`: all actions, requirement types,
+  placeholders, item sources, menus and YAML keys currently registered.
+- `/claudelib open yourplugin:menu [player] [args...]`, `/claudelib debug <player>`, `/claudelib reload [plugin]`.
+- Offline: validate YAML against `schema/menu.schema.json` (add the `yaml-language-server` comment).
