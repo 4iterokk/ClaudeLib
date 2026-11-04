@@ -260,7 +260,9 @@ items:
 `{player}` `{player_uuid}` `{player_displayname}` `{player_world}` `{menu_id}` `{page}` `{max_page}`
 `{arg:name}` `{state:key}` `{ctx:key}` `{item:field}` `{yourplugin:key}` and PlaceholderAPI `%...%`.
 Order: built-in → custom → PAPI → MiniMessage/legacy parsing. Player-controlled values are escaped
-(no tag injection; `;`, newlines and leading `/` stripped in command actions).
+(no tag injection; `;`, newlines and leading `/` stripped in command actions). For plugin-controlled
+formatted text (kit names from config) register `PlaceholderProvider.trusted((ctx, key) -> ...)`:
+its values keep their colours (MiniMessage or legacy `&`).
 
 ## Common mistakes
 

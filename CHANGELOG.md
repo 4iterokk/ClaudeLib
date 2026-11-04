@@ -3,6 +3,14 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 1.2
+
+### Added
+- `PlaceholderProvider.trusted()` / `PlaceholderProvider.trusted(provider)`: opt-in for providers that
+  return plugin-controlled formatted text (e.g. kit names from config). Trusted values are not escaped;
+  legacy `&` codes in them are converted to MiniMessage. Command actions still sanitize them.
+- `{item:<field>}` values with legacy `&` codes are converted to MiniMessage as well.
+
 ## [Unreleased] — 1.0.0
 
 ### Added

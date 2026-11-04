@@ -9,6 +9,7 @@ import dev.claudelib.api.menu.Menu;
 import dev.claudelib.api.menu.MenuContext;
 import dev.claudelib.api.menu.MenuDefinition;
 import dev.claudelib.api.menu.TextFormat;
+import dev.claudelib.api.placeholder.PlaceholderProvider;
 import dev.claudelib.api.requirement.Requirement;
 import dev.claudelib.api.requirement.RequirementBlock;
 import dev.claudelib.api.requirement.RequirementConfig;
@@ -191,6 +192,21 @@ class EngineTest extends CoreTestBase {
         assertEquals(2, lore.size());
         assertEquals("two", TextPipeline.plain(lore.get(1)));
         assertEquals("{nope:x}", ctx.resolve("{nope:x}"));
+    }
+
+    @Test
+    void trustedPlaceholderKeepsFormatting() {
+        core.placeholders().register(owner, "plain", (c, key) -> "<red>x");
+        core.placeholders().register(owner, "mm", PlaceholderProvider.trusted((c, key) -> "<red>x"));
+        core.placeholders().register(owner, "legacy", PlaceholderProvider.trusted((c, key) -> "&cx"));
+        Ctx ctx = ctx(server.addPlayer(), MenuContext.empty());
+        assertEquals("<red>x", TextPipeline.plain(core.text().parse("{testowner:plain}", ctx, TextFormat.AUTO)));
+        Component mm = core.text().parse("<gray>{testowner:mm}", ctx, TextFormat.AUTO);
+        assertEquals("x", TextPipeline.plain(mm));
+        Component legacy = core.text().parse("&7{testowner:legacy}", ctx, TextFormat.AUTO);
+        assertEquals("x", TextPipeline.plain(legacy));
+        assertTrue(TextPipeline.MM.serialize(mm).contains("<red>x"));
+        assertTrue(TextPipeline.MM.serialize(legacy).contains("<red>x"));
     }
 
     @Test

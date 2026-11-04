@@ -145,7 +145,7 @@ public final class TextPipeline {
             case "arg" -> ctx.context().arg(rest).map(v -> new Value(v, false)).orElse(new Value("", true));
             case "state" -> new Value(session.flatMap(s -> s.state(rest)).orElse(""), false);
             case "ctx" -> ctx.context().raw(rest).map(v -> new Value(String.valueOf(v), false)).orElse(null);
-            case "item" -> ctx.entry().flatMap(e -> e.field(rest)).map(v -> new Value(v, true)).orElse(null);
+            case "item" -> ctx.entry().flatMap(e -> e.field(rest)).map(v -> new Value(trustedText(v), true)).orElse(null);
             default -> custom(ns, rest, ctx);
         };
     }
@@ -158,12 +158,26 @@ public final class TextPipeline {
         return providers.find(ns + ":" + first).map(p -> {
             try {
                 String v = p.resolve(c, rest);
-                return v == null ? null : new Value(v, false);
+                if (v == null) {
+                    return null;
+                }
+                return p.trusted() ? new Value(trustedText(v), true) : new Value(v, false);
             } catch (RuntimeException e) {
                 c.core().plugin().getLogger().warning("Placeholder {" + ns + ":" + rest + "} failed: " + e);
                 return null;
             }
         }).orElse(null);
+    }
+
+    /**
+     * Trusted formatted text as MiniMessage source: text with MiniMessage tags is kept, text with only
+     * legacy {@code &}/{@code §} codes is converted, plain text is kept.
+     */
+    static String trustedText(String value) {
+        if (MM_TAG.matcher(value).find() || !LEGACY_CODE.matcher(value).find()) {
+            return value;
+        }
+        return MM.serialize(LEGACY.deserialize(value.replace('§', '&')));
     }
 
     private static String escapeValue(String value, Escape escape, boolean trusted) {

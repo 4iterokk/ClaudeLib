@@ -130,8 +130,9 @@ where a list is expected.
 
 Resolution order: built-in → custom providers → PlaceholderAPI → text parsing. Values of `{player}`,
 `{arg:*}`, `{state:*}`, `{ctx:*}` and custom providers are escaped before MiniMessage parsing, so a
-player cannot inject tags. PlaceholderAPI values with legacy colours are converted. In command
-actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`.
+player cannot inject tags, unless the provider is registered with `PlaceholderProvider.trusted(...)`
+(plugin-controlled formatted text such as kit names; legacy `&` codes in it are converted).
+PlaceholderAPI values with legacy colours are converted. In command actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`.
 Unknown placeholders are left as written.
 
 ## Pagination
