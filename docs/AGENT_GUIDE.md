@@ -14,15 +14,17 @@ requirements, pagination, live updates, `[back]` history, open commands and **an
 
 ## Add the dependency
 
+Publish the API locally once (in the ClaudeLib checkout): `./gradlew :claudelib-api:publishToMavenLocal`.
+
 ```kotlin
 // build.gradle.kts
 repositories {
+    mavenLocal()
     maven("https://repo.papermc.io/repository/maven-public/")
-    maven("https://jitpack.io")
 }
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
-    compileOnly("com.github.4iterokk.ClaudeLib:claudelib-api:<tag>") // or dev.claudelib:claudelib-api via mavenLocal
+    compileOnly("dev.claudelib:claudelib-api:1.0.0-SNAPSHOT")
 }
 ```
 

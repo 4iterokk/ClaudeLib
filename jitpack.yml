@@ -1,4 +1,0 @@
-jdk:
-  - openjdk21
-install:
-  - ./gradlew :claudelib-api:publishToMavenLocal -x test
