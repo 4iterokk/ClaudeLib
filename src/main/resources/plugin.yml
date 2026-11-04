@@ -1,0 +1,6 @@
+name: ClaudeLib
+version: '${version}'
+
+main: org.chiterok.claudeLib.ClaudeLib
+api-version: '1.21.4'
+load: POSTWORLD
