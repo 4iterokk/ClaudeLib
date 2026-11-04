@@ -377,7 +377,7 @@ public final class MenuServiceImpl implements MenuService {
         if (previous != null && !previous.isClosed()) {
             endSession(previous, CloseReason.SWITCH);
         }
-        if (view == null || view.getTopInventory().getHolder(false) != session.holder()) {
+        if (view == null || Holders.of(view.getTopInventory()) != session.holder()) {
             // Another plugin cancelled InventoryOpenEvent.
             sessions.remove(player.getUniqueId(), session);
             session.end();
@@ -438,7 +438,7 @@ public final class MenuServiceImpl implements MenuService {
         }
         s.markSwitching(); // suppress the PLAYER close path from the resulting close event
         Player p = s.player();
-        if (p.getOpenInventory().getTopInventory().getHolder(false) == s.holder()) {
+        if (Holders.of(p.getOpenInventory().getTopInventory()) == s.holder()) {
             p.closeInventory();
         }
         endSession(s, reason);
@@ -463,7 +463,13 @@ public final class MenuServiceImpl implements MenuService {
 
     public void closeAll(CloseReason reason) {
         for (MenuSessionImpl s : sessions()) {
-            closeSession(s, reason);
+            try {
+                closeSession(s, reason);
+            } catch (RuntimeException e) {
+                core.plugin().getLogger().log(java.util.logging.Level.WARNING,
+                        "Closing menu of " + s.player().getName() + " failed", e);
+                endSession(s, reason);
+            }
         }
     }
 

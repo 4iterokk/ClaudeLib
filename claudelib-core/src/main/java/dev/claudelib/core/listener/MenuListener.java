@@ -9,6 +9,7 @@ import dev.claudelib.api.menu.MenuItemDefinition;
 import dev.claudelib.core.Core;
 import dev.claudelib.core.Ctx;
 import dev.claudelib.core.menu.ClaudeMenuHolder;
+import dev.claudelib.core.menu.Holders;
 import dev.claudelib.core.menu.MenuSessionImpl;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,7 +28,6 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 
 /**
  * Click/drag/close handling. Every click or drag while a ClaudeLib menu is the top inventory is
@@ -44,11 +44,7 @@ public final class MenuListener implements Listener {
     }
 
     static ClaudeMenuHolder holder(Inventory inventory) {
-        if (inventory == null) {
-            return null;
-        }
-        InventoryHolder h = inventory.getHolder(false);
-        return h instanceof ClaudeMenuHolder c ? c : null;
+        return Holders.menu(inventory);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

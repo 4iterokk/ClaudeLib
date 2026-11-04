@@ -372,7 +372,7 @@ public final class MenuSessionImpl implements MenuSession {
     public void close() {
         if (!closed) {
             core.menus().runSafely(() -> {
-                if (!closed && player.getOpenInventory().getTopInventory().getHolder(false) == holder) {
+                if (!closed && Holders.of(player.getOpenInventory().getTopInventory()) == holder) {
                     player.closeInventory();
                 }
                 // If the close event did not end the session (e.g. inventory already gone), end it now.

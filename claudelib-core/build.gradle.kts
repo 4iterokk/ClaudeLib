@@ -44,3 +44,19 @@ tasks {
         pluginJars(project(":claudelib-example").tasks.named<Jar>("jar").flatMap { it.archiveFile })
     }
 }
+
+tasks.test {
+    systemProperty("claudelib.root", rootProject.projectDir.absolutePath)
+    inputs.file(rootProject.file("schema/menu.schema.json"))
+    // MockBukkit reports unimplemented server methods as *skipped* tests; treat that as a failure.
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) {}
+        override fun beforeTest(testDescriptor: TestDescriptor) {}
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) {}
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+            if (suite.parent == null && result.skippedTestCount > 0) {
+                throw GradleException("${result.skippedTestCount} test(s) were skipped; see the test report")
+            }
+        }
+    })
+}
