@@ -18,6 +18,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -74,20 +76,40 @@ public final class ClaudeLibCommand implements TabExecutor {
             ((ClaudeLibPlugin) core.plugin()).reloadSettings();
             targets.addAll(core.menus().pluginsWithDirectories());
         }
+        boolean all = args.length == 0;
+        AtomicInteger menus = new AtomicInteger();
+        AtomicInteger problems = new AtomicInteger();
+        AtomicInteger plugins = new AtomicInteger();
+        List<CompletableFuture<?>> pending = new ArrayList<>();
         for (Plugin p : targets) {
-            core.menus().reloadAsync(p).whenComplete((result, error) -> Bukkit.getScheduler().runTask(core.plugin(), () -> {
-                if (error != null) {
-                    core.messages().send(sender, "reload-failed", "plugin", p.getName(), "error", String.valueOf(error));
-                    return;
+            pending.add(core.menus().reloadAsync(p).handle((result, error) -> {
+                if (error == null) {
+                    menus.addAndGet(result.loaded().size());
+                    problems.addAndGet(result.errors().size());
+                    plugins.incrementAndGet();
                 }
-                core.messages().send(sender, "reload-done", "plugin", p.getName(),
-                        "count", String.valueOf(result.loaded().size()),
-                        "errors", String.valueOf(result.errors().size()));
-                printErrors(sender, result);
+                Bukkit.getScheduler().runTask(core.plugin(), () -> {
+                    if (error != null) {
+                        core.messages().send(sender, "reload-failed", "plugin", p.getName(), "error", String.valueOf(error));
+                        return;
+                    }
+                    core.messages().send(sender, "reload-done", "plugin", p.getName(),
+                            "count", String.valueOf(result.loaded().size()),
+                            "errors", String.valueOf(result.errors().size()));
+                    printErrors(sender, result);
+                });
+                return null;
             }));
         }
         if (targets.isEmpty()) {
             core.messages().send(sender, "reload-config");
+        } else if (all) {
+            // Runs after every per-plugin message above was scheduled, so it is printed last.
+            CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).whenComplete((v, e) ->
+                    Bukkit.getScheduler().runTask(core.plugin(), () -> core.messages().send(sender, "reload-total",
+                            "count", String.valueOf(menus.get()),
+                            "plugins", String.valueOf(plugins.get()),
+                            "errors", String.valueOf(problems.get()))));
         }
     }
 
