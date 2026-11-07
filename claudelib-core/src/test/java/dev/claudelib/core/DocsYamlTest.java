@@ -60,4 +60,18 @@ class DocsYamlTest extends CoreTestBase {
             assertParses(f.getFileName().toString(), Files.readString(f));
         }
     }
+
+    /** The syntax showcase must use every key correctly: no errors and no warnings. */
+    @Test
+    void showcaseHasNoWarnings() throws IOException {
+        Path dir = root().resolve("claudelib-example/src/main/resources/menus");
+        for (String name : List.of("showcase", "showcase_hopper")) {
+            String yaml = Files.readString(dir.resolve(name + ".yml"));
+            MenuParser.Outcome o = core.parser().parse(owner, name, new StringReader(yaml), Optional.empty(), "doc");
+            // claudeexample:* extensions are registered by the example plugin, not in this test.
+            List<ConfigError> problems = o.errors().stream()
+                    .filter(e -> !e.message().contains("not registered (yet)")).toList();
+            assertTrue(o.menu().isPresent() && problems.isEmpty(), () -> name + ": " + problems);
+        }
+    }
 }

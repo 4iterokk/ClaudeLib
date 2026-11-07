@@ -12,6 +12,11 @@ parser accepts (a unit test keeps them in sync). Add this first line for IDE val
 # yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json
 ```
 
+A commented menu that uses every key below is shipped as
+[`claudelib-example/.../menus/showcase.yml`](../claudelib-example/src/main/resources/menus/showcase.yml)
+(plus [`showcase_hopper.yml`](../claudelib-example/src/main/resources/menus/showcase_hopper.yml));
+a test keeps it free of errors and warnings.
+
 ## Error handling
 
 Loading never throws. Every problem is a `ConfigError` printed as

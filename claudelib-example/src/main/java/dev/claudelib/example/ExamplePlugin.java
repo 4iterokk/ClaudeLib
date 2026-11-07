@@ -64,6 +64,8 @@ public final class ExamplePlugin extends JavaPlugin {
     }
 
     private void loadMenus() {
+        saveResource("menus/showcase.yml", false);         // every menu key, see showcase.yml
+        saveResource("menus/showcase_hopper.yml", false);
         // @snippet:load-yaml
         saveResource("menus/main.yml", false);
         saveResource("menus/warps.yml", false);
