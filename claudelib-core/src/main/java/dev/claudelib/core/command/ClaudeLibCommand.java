@@ -3,7 +3,6 @@ package dev.claudelib.core.command;
 import dev.claudelib.api.menu.ConfigError;
 import dev.claudelib.api.menu.LoadResult;
 import dev.claudelib.api.menu.MenuDefinition;
-import dev.claudelib.api.menu.MenuId;
 import dev.claudelib.core.ClaudeLibPlugin;
 import dev.claudelib.core.Core;
 import dev.claudelib.core.RegistryDumper;
@@ -244,11 +243,7 @@ public final class ClaudeLibCommand implements TabExecutor {
     }
 
     private Optional<MenuDefinition> findMenu(String raw) {
-        try {
-            return core.menus().find(MenuId.parse(raw.toLowerCase(Locale.ROOT)));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return core.menus().resolve(raw, null);
     }
 
     @Override

@@ -12,7 +12,7 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9_-]+$",
-      "description": "Menu id; defaults to the file name."
+      "description": "Menu id used by [open] <id>; defaults to the file name (lower-cased, other characters -> _)."
     },
     "menu_title": {
       "type": "string",

@@ -5,7 +5,6 @@ import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.menu.MenuContext;
 import dev.claudelib.api.menu.MenuDefinition;
-import dev.claudelib.api.menu.MenuId;
 import dev.claudelib.core.Core;
 import dev.claudelib.core.Ctx;
 import dev.claudelib.core.menu.MenuSessionImpl;
@@ -295,16 +294,10 @@ public final class BuiltinActions {
             if (parts.length == 0 || parts[0].isEmpty()) {
                 return;
             }
-            MenuId id;
-            try {
-                id = MenuId.parse(parts[0].toLowerCase(Locale.ROOT), ctx.menu().id().namespace());
-            } catch (IllegalArgumentException e) {
-                core.plugin().getLogger().warning("[open] " + e.getMessage());
-                return;
-            }
-            Optional<MenuDefinition> target = core.menus().find(id);
+            Optional<MenuDefinition> target = core.menus().resolve(parts[0], ctx.menu().id().namespace());
             if (target.isEmpty()) {
-                core.plugin().getLogger().warning("[open] menu " + id + " not found (from " + ctx.menu().id() + ")");
+                core.plugin().getLogger().warning("[open] menu '" + parts[0] + "' not found or ambiguous (from "
+                        + ctx.menu().id() + "); use plugin:id");
                 return;
             }
             String[] values = Arrays.copyOfRange(parts, 1, parts.length);

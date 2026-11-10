@@ -278,6 +278,30 @@ public final class MenuServiceImpl implements MenuService {
         return Optional.ofNullable(menus.get(id));
     }
 
+    /**
+     * Resolves {@code plugin:id} exactly, or a bare {@code id}: first in {@code preferredNamespace}
+     * (may be {@code null}), then as the only menu with that id across all plugins.
+     * Empty if not found, invalid, or the bare id is ambiguous.
+     */
+    public Optional<MenuDefinition> resolve(String raw, String preferredNamespace) {
+        String value = raw.trim().toLowerCase(Locale.ROOT);
+        try {
+            if (value.indexOf(':') >= 0) {
+                return find(MenuId.parse(value));
+            }
+            if (preferredNamespace != null) {
+                Optional<MenuDefinition> own = find(MenuId.parse(value, preferredNamespace));
+                if (own.isPresent()) {
+                    return own;
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+        List<MenuDefinition> matches = menus.values().stream().filter(m -> m.id().key().equals(value)).toList();
+        return matches.size() == 1 ? Optional.of(matches.get(0)) : Optional.empty();
+    }
+
     @Override
     public MenuDefinition get(MenuId id) {
         return find(id).orElseThrow(() -> new MenuNotFoundException(id));

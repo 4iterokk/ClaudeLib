@@ -207,7 +207,7 @@ items:
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
-| `id` | string | file name | `[a-z0-9_-]+` |
+| `id` | string | file name | `[a-z0-9_-]+`; used by `[open] <id>` |
 | `menu_title` | text | **required** | placeholders allowed; title changes trigger a reopen |
 | `size` / `rows` | int | 27 / 3 | mutually exclusive; size 9..54 multiple of 9 |
 | `inventory_type` | enum | `CHEST` | `CHEST HOPPER DISPENSER DROPPER BARREL SHULKER_BOX` |
@@ -278,7 +278,7 @@ its values keep their colours (MiniMessage or legacy `&`).
 ## Common mistakes
 
 1. **Missing `depend: [ClaudeLib]`** → `ClaudeLib.api()` throws `IllegalStateException`.
-2. **Bare ids for other plugins' menus** — `[open] kits` means *your* namespace; use `[open] otherplugin:kits`.
+2. **Bare ids for other plugins' menus** — `[open] kits` tries *your* namespace, then a unique `kits` in any plugin; if several plugins have it, use `[open] otherplugin:kits`.
 3. **Requirement entries not under `requirements:`** — a block is `{ requirements: { name: { type: ... } } }`.
 4. **Priority backwards** — *lower* number wins. Fillers should have a *high* number (e.g. 100).
 5. **Expecting `view_requirement` deny actions to run** — they never do (they would spam on render).

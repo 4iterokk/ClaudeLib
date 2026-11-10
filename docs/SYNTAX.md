@@ -5,6 +5,13 @@ Menus live in the owning plugin's folder, by convention `plugins/<Plugin>/menus/
 (lower-cased, other characters → `_`) is the menu id unless `id:` is set. The full id is
 `<plugin namespace>:<id>`, where the namespace is the plugin name in lower case.
 
+```yaml
+id: shop          # [open] shop  — without it, shop_menu.yml would be opened as [open] shop_menu
+```
+
+`[open] <id>` and `/claudelib open <id>` look up a bare id in the current plugin first, then as the
+only menu with that id across all plugins. If two plugins share the id, use `plugin:id`.
+
 The JSON Schema [`schema/menu.schema.json`](../schema/menu.schema.json) lists exactly the keys the
 parser accepts (a unit test keeps them in sync). Add this first line for IDE validation:
 
@@ -129,7 +136,7 @@ Used in `click_commands`, `left_click_commands` / `right_click_commands` / …, 
 | `[bossbar_hide]` | `[bossbar_hide] boss` | Hide a boss bar (all without an id) |
 | `[effect]` | `[effect] speed -d:30s -a:1 -hide-particles` | Give a potion effect |
 | `[remove_effect]` | `[remove_effect] speed` | Remove an effect (`all` for every effect) |
-| `[open]` | `[open] stats {player}` | Open a menu (`id` or `plugin:id`) with args |
+| `[open]` | `[open] stats {player}` | Open a menu by its `id:` (or file name) or `plugin:id`, with args |
 | `[back]` | `[back]` | Reopen the previous menu from history |
 | `[close]` | `[close]` | Close the menu |
 | `[refresh]` | `[refresh]` | Re-render the menu |

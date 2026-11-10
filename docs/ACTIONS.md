@@ -63,7 +63,7 @@ online player) or `-world` (players in the same world), optionally filtered with
 | `[bossbar_hide]` | `[id]` · receivers | Hide one bar, or every bar shown by `[bossbar]`. |
 | `[effect]` | `type` · `-duration`/`-d` `-amplifier`/`-a` `-infinite` `-ambient` `-hide-particles` `-hide-icon` · receivers | `[effect] speed -d:30s -a:1`. Defaults: 30s, amplifier 0 (level I). |
 | `[remove_effect]` | `type` or `all` · receivers | `[remove_effect] poison` |
-| `[open]` | `menu [args...]` | Same plugin: `[open] stats {player}`; other plugin: `[open] shop:main`. Args map onto the target's `args:`. |
+| `[open]` | `menu [args...]` | Menu = its `id:` (default: file name). `[open] stats {player}` checks the current plugin first, then a unique match in any plugin; `[open] shop:main` is exact. Args map onto the target's `args:`. |
 | `[back]` | — | Reopen the previous menu (page and state restored). Closes if there is no history. |
 | `[close]` | — | Close the menu (runs `close_commands`). |
 | `[refresh]` | — | Re-render all items (and title). |
