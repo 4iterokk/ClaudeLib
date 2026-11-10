@@ -5,6 +5,7 @@ import dev.claudelib.api.menu.MenuSession;
 import dev.claudelib.api.menu.ViewContext;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.kyori.adventure.text.Component;
 
 /**
  * Context of a running {@link ClickAction}.
@@ -23,6 +24,34 @@ public interface ActionContext extends ViewContext {
      * @return argument text
      */
     String argument();
+
+    /**
+     * Parsed arguments: positional text and {@code -flag:value} flags. For an {@link ActionType}
+     * with declared flags, flags were split off before placeholder resolution and aliases are mapped
+     * to canonical names; otherwise every flag-shaped token in {@link #argument()} is parsed leniently.
+     *
+     * <pre>{@code
+     * // "[claudeduels:heal] 10 -silent"
+     * double amount = ctx.args().word(0).flatMap(ActionArgs::parseDouble).orElse(20.0);
+     * boolean silent = ctx.args().has("silent");
+     * }</pre>
+     *
+     * @return arguments
+     */
+    default ActionArgs args() {
+        return ActionArgs.parse(argument());
+    }
+
+    /**
+     * Formats text for this viewer: placeholders (values escaped), then MiniMessage or legacy {@code &}
+     * codes per the menu's {@code text_format}.
+     *
+     * <pre>{@code ctx.player().sendMessage(ctx.text("<green>Hello {player}")); }</pre>
+     *
+     * @param template text template
+     * @return component
+     */
+    Component text(String template);
 
     /**
      * The open session.

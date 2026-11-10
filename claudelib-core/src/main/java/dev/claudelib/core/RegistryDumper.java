@@ -4,6 +4,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.claudelib.api.action.ActionFlag;
+import dev.claudelib.api.action.ActionType;
+import dev.claudelib.core.action.ActionRegistryImpl;
 import dev.claudelib.core.parse.MenuParser;
 import dev.claudelib.core.registry.OwnedRegistry;
 import dev.claudelib.core.text.TextPipeline;
@@ -23,7 +26,7 @@ public final class RegistryDumper {
     public static JsonObject dump(Core core) {
         JsonObject root = new JsonObject();
         root.addProperty("claudelib_version", core.plugin().getPluginMeta().getVersion());
-        root.add("actions", entries(core.actions().raw().entries()));
+        root.add("actions", actions(core));
         root.add("requirements", entries(core.requirements().raw().entries()));
         JsonArray placeholders = new JsonArray();
         for (String b : TextPipeline.BUILTINS) {
@@ -70,6 +73,33 @@ public final class RegistryDumper {
         Files.createDirectories(out.getParent());
         Files.writeString(out, gson.toJson(dump(core)), StandardCharsets.UTF_8);
         return out;
+    }
+
+    private static JsonArray actions(Core core) {
+        JsonArray arr = new JsonArray();
+        for (OwnedRegistry.Entry<ActionRegistryImpl.Def> e : sorted(core.actions().raw().entries())) {
+            ActionType type = e.value().type();
+            JsonObject o = new JsonObject();
+            o.addProperty("key", e.key());
+            o.addProperty("owner", e.owner().getName());
+            o.addProperty("usage", e.usage());
+            o.addProperty("description", type.description());
+            o.addProperty("argument", type.argumentMode().name().toLowerCase(java.util.Locale.ROOT));
+            JsonArray flags = new JsonArray();
+            for (ActionFlag f : type.flags()) {
+                JsonObject fo = new JsonObject();
+                fo.addProperty("name", f.name());
+                fo.addProperty("type", f.type().name().toLowerCase(java.util.Locale.ROOT));
+                JsonArray aliases = new JsonArray();
+                f.aliases().forEach(aliases::add);
+                fo.add("aliases", aliases);
+                fo.addProperty("description", f.description());
+                flags.add(fo);
+            }
+            o.add("flags", flags);
+            arr.add(o);
+        }
+        return arr;
     }
 
     private static <T> JsonArray entries(Collection<OwnedRegistry.Entry<T>> entries) {

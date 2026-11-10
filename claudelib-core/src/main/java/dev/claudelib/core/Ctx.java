@@ -1,5 +1,6 @@
 package dev.claudelib.core;
 
+import dev.claudelib.api.action.ActionArgs;
 import dev.claudelib.api.action.ActionContext;
 import dev.claudelib.api.item.PageEntry;
 import dev.claudelib.api.menu.ClickKind;
@@ -13,6 +14,7 @@ import dev.claudelib.core.menu.MenuSessionImpl;
 import dev.claudelib.core.text.TextPipeline;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
 /** The single implementation of every API context interface. Immutable; {@code with*} returns copies. */
@@ -27,9 +29,10 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
     private final ClickKind kind;
     private final int slot;
     private final String argument;
+    private final ActionArgs args;
 
     private Ctx(Core core, Player player, MenuDefinition menu, MenuContext context, MenuSessionImpl session,
-                PageEntry entry, ClickKind kind, int slot, String argument) {
+                PageEntry entry, ClickKind kind, int slot, String argument, ActionArgs args) {
         this.core = core;
         this.player = player;
         this.menu = menu;
@@ -39,10 +42,11 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
         this.kind = kind;
         this.slot = slot;
         this.argument = argument;
+        this.args = args;
     }
 
     public static Ctx of(Core core, Player player, MenuDefinition menu, MenuContext context, MenuSessionImpl session) {
-        return new Ctx(core, player, menu, context, session, null, null, -1, "");
+        return new Ctx(core, player, menu, context, session, null, null, -1, "", null);
     }
 
     public static Ctx of(Core core, MenuSessionImpl session) {
@@ -50,19 +54,24 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
     }
 
     public Ctx withEntry(PageEntry entry) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
     }
 
     public Ctx withClick(ClickKind kind, int slot) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
     }
 
     public Ctx withArgument(String argument) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, null);
+    }
+
+    /** @param args parsed arguments, {@code null} = parse {@code argument} leniently on demand */
+    public Ctx withArguments(String argument, ActionArgs args) {
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
     }
 
     public Ctx withSession(MenuSessionImpl session) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
     }
 
     public Core core() {
@@ -111,6 +120,16 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
     @Override
     public String argument() {
         return argument;
+    }
+
+    @Override
+    public ActionArgs args() {
+        return args != null ? args : ActionArgs.parse(argument);
+    }
+
+    @Override
+    public Component text(String template) {
+        return core.text().parse(template, this, format());
     }
 
     @Override

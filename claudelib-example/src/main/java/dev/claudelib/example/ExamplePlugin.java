@@ -2,6 +2,10 @@ package dev.claudelib.example;
 
 import dev.claudelib.api.ClaudeLib;
 import dev.claudelib.api.ClaudeLibApi;
+import dev.claudelib.api.action.ActionArgs;
+import dev.claudelib.api.action.ActionFlag;
+import dev.claudelib.api.action.ActionScript;
+import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.item.ItemTemplate;
 import dev.claudelib.api.item.PageEntry;
 import dev.claudelib.api.menu.ContextKey;
@@ -51,6 +55,7 @@ public final class ExamplePlugin extends JavaPlugin {
 
     private final Map<String, Warp> warps = new HashMap<>();
     private final Map<UUID, Integer> coins = new HashMap<>();
+    private ActionScript coinReward;
 
     @Override
     public void onEnable() {
@@ -95,6 +100,32 @@ public final class ExamplePlugin extends JavaPlugin {
         // YAML: "{claudeexample:coins}"
         api.placeholders().register(this, "coins",
                 (ctx, key) -> String.valueOf(coins.getOrDefault(ctx.player().getUniqueId(), 0)));
+        // @end
+
+        // @snippet:action-type
+        // YAML: "[claudeexample:give_coins] 25 -silent"  or  "[claudeexample:give_coins] -amount:{arg:n} -s"
+        api.actions().register(this, ActionType.builder("give_coins")
+                .description("Gives the player coins")
+                .flag(ActionFlag.integer("amount", "Coins to give (default 10)", "a"))
+                .flag(ActionFlag.toggle("silent", "No chat message", "s"))
+                .handler(ctx -> {
+                    ActionArgs args = ctx.args();
+                    int amount = args.word(0).flatMap(ActionArgs::parseInt).orElse(args.integer("amount", 10));
+                    coins.merge(ctx.player().getUniqueId(), amount, Integer::sum);
+                    if (!args.has("silent")) {
+                        ctx.player().sendMessage(ctx.text("<gold>+" + amount + " coins"));
+                    }
+                })
+                .build());
+        // @end
+
+        // @snippet:action-script
+        // Compile once (e.g. from config), run anywhere - no menu needed.
+        coinReward = api.actions().compile(this,
+                "[sound] entity.player.levelup -v:0.6 -p:2",
+                "[title] <gold>+{arg:amount} coins;<gray>Keep it up! -stay:2s",
+                "[bossbar] <yellow>Coin boost -c:yellow -d:10s -countdown -id:coins");
+        coinReward.errors().forEach(e -> getLogger().warning(e.toString()));
         // @end
 
         // @snippet:item-source
@@ -167,6 +198,11 @@ public final class ExamplePlugin extends JavaPlugin {
         if (args.length > 0 && args[0].equalsIgnoreCase("coins")) {
             coins.merge(player.getUniqueId(), 25, Integer::sum);
             player.sendMessage("You now have " + coins.get(player.getUniqueId()) + " coins.");
+            // @snippet:action-script-run
+            coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
+            // one-off lines:
+            ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
+            // @end
             return true;
         }
         confirm(player, "reset coins", () -> {

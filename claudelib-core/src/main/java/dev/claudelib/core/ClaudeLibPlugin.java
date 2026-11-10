@@ -40,6 +40,7 @@ public class ClaudeLibPlugin extends JavaPlugin {
         if (core != null) {
             core.menus().closeAll(CloseReason.DISABLE);
             core.menus().commands().unregisterAll();
+            core.displays().clear();
         }
         Bukkit.getServicesManager().unregisterAll(this);
         Bukkit.getMessenger().unregisterOutgoingPluginChannel(this);

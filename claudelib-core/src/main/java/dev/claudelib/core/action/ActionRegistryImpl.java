@@ -1,13 +1,22 @@
 package dev.claudelib.core.action;
 
+import dev.claudelib.api.action.ActionArgs;
+import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionRegistry;
+import dev.claudelib.api.action.ActionScript;
+import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.action.ClickAction;
 import dev.claudelib.api.action.ScriptAction;
+import dev.claudelib.api.menu.Menu;
+import dev.claudelib.api.menu.MenuContext;
+import dev.claudelib.api.menu.MenuDefinition;
 import dev.claudelib.core.Core;
 import dev.claudelib.core.Ctx;
 import dev.claudelib.core.registry.OwnedRegistry;
 import dev.claudelib.core.text.TextPipeline;
 import dev.claudelib.core.util.Keys;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -16,18 +25,23 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-/** Action registry + action line parser + executor. */
+/** Action registry + action line parser + executor + standalone scripts. */
 public final class ActionRegistryImpl implements ActionRegistry {
 
     /**
      * Registered action type.
      *
-     * @param handler handler
-     * @param escape  how the argument is resolved; {@code null} = passed unresolved (handler parses text itself)
+     * @param type   type
+     * @param escape how the positional text is resolved; {@code null} = passed unresolved (handler parses text itself)
      */
-    public record Def(ClickAction handler, TextPipeline.Escape escape) {
+    public record Def(ActionType type, TextPipeline.Escape escape) {
+
+        public ClickAction handler() {
+            return type.handler();
+        }
     }
 
     /** Thrown for malformed action lines. */
@@ -45,6 +59,9 @@ public final class ActionRegistryImpl implements ActionRegistry {
         }
     }
 
+    /** Id of the virtual menu used as {@code ctx.menu()} for standalone scripts. */
+    public static final String STANDALONE_MENU_ID = "_actions";
+
     private static final Pattern LINE = Pattern.compile("^\\s*((?:<[a-z_]+=[^>]*>\\s*)*)\\[([^\\]]+)]\\s?(.*)$",
             Pattern.DOTALL);
     private static final Pattern MODIFIER = Pattern.compile("<([a-z_]+)=([^>]*)>");
@@ -52,6 +69,7 @@ public final class ActionRegistryImpl implements ActionRegistry {
     private final Core core;
     private final OwnedRegistry<Def> registry = new OwnedRegistry<>();
     private final Map<String, CompiledAction> cache = new ConcurrentHashMap<>();
+    private final Map<String, MenuDefinition> standaloneMenus = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     public ActionRegistryImpl(Core core) {
@@ -61,26 +79,61 @@ public final class ActionRegistryImpl implements ActionRegistry {
     // ---- registration ----------------------------------------------------------------------
 
     @Override
-    public void register(Plugin owner, String key, ClickAction action, String usage) {
-        registry.put(Keys.namespaced(owner, Keys.requireSimple(key)), owner, new Def(action, TextPipeline.Escape.NONE),
-                usage);
+    public void register(Plugin owner, ActionType type) {
+        String key = Keys.namespaced(owner, Keys.requireSimple(type.key()));
+        registry.put(key, owner, new Def(type, escapeOf(type.argumentMode())), type.usage());
+        clearCache();
     }
 
     /** Built-in action without namespace. */
+    public void registerBuiltin(ActionType type) {
+        registry.put(Keys.requireSimple(type.key()), core.plugin(), new Def(type, escapeOf(type.argumentMode())),
+                type.usage());
+    }
+
+    /** Built-in action without namespace and flags. */
     public void registerBuiltin(String key, java.util.function.Consumer<Ctx> action, String usage,
                                 TextPipeline.Escape escape) {
         ClickAction handler = c -> action.accept((Ctx) c);
-        registry.put(key, core.plugin(), new Def(handler, escape), usage);
+        ActionType type = ActionType.builder(key).usage(usage).argument(modeOf(escape)).handler(handler).build();
+        registry.put(key, core.plugin(), new Def(type, escape), usage);
+    }
+
+    private static TextPipeline.Escape escapeOf(ActionType.ArgumentMode mode) {
+        return switch (mode) {
+            case COMMAND -> TextPipeline.Escape.COMMAND;
+            case PLAIN -> TextPipeline.Escape.NONE;
+            case TEMPLATE -> null;
+        };
+    }
+
+    private static ActionType.ArgumentMode modeOf(TextPipeline.Escape escape) {
+        if (escape == null) {
+            return ActionType.ArgumentMode.TEMPLATE;
+        }
+        return switch (escape) {
+            case COMMAND -> ActionType.ArgumentMode.COMMAND;
+            case NONE, MINIMESSAGE -> ActionType.ArgumentMode.PLAIN;
+        };
     }
 
     @Override
     public boolean unregister(Plugin owner, String key) {
-        return registry.remove(Keys.namespaced(owner, key), owner);
+        boolean removed = registry.remove(Keys.namespaced(owner, key), owner);
+        if (removed) {
+            clearCache();
+        }
+        return removed;
     }
 
     @Override
     public Set<String> keys() {
         return registry.keys();
+    }
+
+    @Override
+    public Optional<ActionType> type(String key) {
+        return find(key.toLowerCase(Locale.ROOT)).map(Def::type);
     }
 
     public OwnedRegistry<Def> raw() {
@@ -91,11 +144,19 @@ public final class ActionRegistryImpl implements ActionRegistry {
         return registry.get(key).map(OwnedRegistry.Entry::value);
     }
 
+    /** Owning plugin disabled. */
+    public void unload(Plugin owner) {
+        registry.removeAll(owner);
+        standaloneMenus.remove(owner.getName());
+        clearCache();
+    }
+
     // ---- parsing ---------------------------------------------------------------------------
 
     /**
      * Parses an action line. Unknown built-in keys are errors; unknown namespaced keys are accepted
      * (the owning plugin may enable later) and reported via {@link CompiledAction#isKnown()}.
+     * Flag values of known types are type-checked; unknown flags become {@link CompiledAction#warnings()}.
      */
     public CompiledAction parse(String line) throws ActionParseException {
         CompiledAction cached = cache.get(line);
@@ -115,36 +176,88 @@ public final class ActionRegistryImpl implements ActionRegistry {
             String value = mod.group(2).trim();
             try {
                 switch (name) {
-                    case "delay" -> delay = Integer.parseInt(value);
+                    case "delay" -> delay = ActionArgs.parseTicks(value)
+                            .orElseThrow(() -> new NumberFormatException(value));
                     case "chance" -> chance = (int) Math.round(Double.parseDouble(value));
                     default -> throw new ActionParseException("Unknown action modifier <" + name + "=...>",
                             Keys.didYouMean(name, List.of("delay", "chance")).orElse("use <delay=ticks> or <chance=0-100>"));
                 }
             } catch (NumberFormatException e) {
-                throw new ActionParseException("Modifier <" + name + "=" + value + "> needs a number", null);
+                throw new ActionParseException("Modifier <" + name + "=" + value + "> needs a number",
+                        name.equals("delay") ? "ticks or a duration: <delay=20>, <delay=2s>" : null);
             }
-        }
-        if (delay < 0) {
-            throw new ActionParseException("delay must be >= 0", null);
         }
         if (chance < 0 || chance > 100) {
             throw new ActionParseException("chance must be 0..100", null);
         }
         String key = m.group(2).trim().toLowerCase(Locale.ROOT);
         String args = m.group(3).trim();
-        boolean known = registry.get(key).isPresent();
-        if (!known && key.indexOf(':') < 0) {
+        Optional<Def> def = find(key);
+        if (def.isEmpty() && key.indexOf(':') < 0) {
             throw new ActionParseException("Unknown action [" + key + "]",
                     Keys.didYouMean(key, keys()).orElse("see /claudelib dump-registry for all actions"));
         }
-        CompiledAction compiled = new CompiledAction(this, line, key, args, delay, chance);
+        List<String> warnings = def.isPresent() ? validateFlags(def.get().type(), args) : List.of();
+        CompiledAction compiled = new CompiledAction(this, line, key, args, delay, chance, warnings);
         cache.put(line, compiled);
         return compiled;
+    }
+
+    private static List<String> validateFlags(ActionType type, String rawArgs) throws ActionParseException {
+        if (type.flags().isEmpty()) {
+            return List.of();
+        }
+        ActionArgs split = type.split(rawArgs);
+        for (Map.Entry<String, String> e : split.flags().entrySet()) {
+            String value = e.getValue();
+            if (value.indexOf('{') >= 0 || value.indexOf('%') >= 0) {
+                continue; // resolved at run time
+            }
+            ActionFlag flag = type.flag(e.getKey()).orElseThrow();
+            Optional<String> problem = flag.validate(value);
+            if (problem.isPresent()) {
+                throw new ActionParseException("Flag -" + flag.name() + " of [" + type.key() + "] "
+                        + problem.get() + ", got '" + value + "'", "usage: " + type.usage());
+            }
+        }
+        List<String> warnings = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        type.flags().forEach(f -> {
+            names.add(f.name());
+            names.addAll(f.aliases());
+        });
+        for (String token : split.ignoredFlags()) {
+            String name = token.replaceFirst("^--?", "").replaceFirst("[:=].*$", "").toLowerCase(Locale.ROOT);
+            warnings.add("Unknown flag " + token + " for [" + type.key() + "], kept as text"
+                    + Keys.didYouMean(name, names).map(h -> " (" + h + ")").orElse(" (write \\" + token
+                    + " to silence this)"));
+        }
+        return warnings;
     }
 
     /** Clears the parse cache (on reload, after registrations change). */
     public void clearCache() {
         cache.clear();
+    }
+
+    // ---- standalone ------------------------------------------------------------------------
+
+    @Override
+    public ActionScript compile(Plugin owner, List<String> lines) {
+        return ActionScriptImpl.compile(this, owner, lines);
+    }
+
+    @Override
+    public void run(Plugin owner, Player player, MenuContext context, List<String> lines) {
+        ActionScriptImpl script = ActionScriptImpl.compile(this, owner, lines);
+        script.errors().forEach(e -> warnOnce(owner.getName() + ":" + e, owner, e.toString()));
+        script.run(player, context);
+    }
+
+    /** Virtual empty menu used as {@code ctx.menu()} outside menus. */
+    MenuDefinition standaloneMenu(Plugin owner) {
+        return standaloneMenus.computeIfAbsent(owner.getName(), n -> Menu.builder(owner, STANDALONE_MENU_ID)
+                .title(owner.getName()).rows(1).build());
     }
 
     // ---- execution -------------------------------------------------------------------------
@@ -153,7 +266,7 @@ public final class ActionRegistryImpl implements ActionRegistry {
         try {
             parse(line).execute(ctx);
         } catch (ActionParseException e) {
-            warnOnce("parse:" + line, "Bad action in " + ctx.menu().id() + ": " + e.getMessage()
+            warnOnce("parse:" + line, core.plugin(), "Bad action in " + ctx.menu().id() + ": " + e.getMessage()
                     + e.hint().map(h -> " (" + h + ")").orElse(""));
         }
     }
@@ -178,24 +291,32 @@ public final class ActionRegistryImpl implements ActionRegistry {
     }
 
     void execute(CompiledAction action, Ctx ctx) {
-        Optional<Def> def = find(action.key());
-        if (def.isEmpty()) {
-            warnOnce("missing:" + action.key(), "Action [" + action.key() + "] is not registered (menu "
+        Optional<Def> found = find(action.key());
+        if (found.isEmpty()) {
+            warnOnce("missing:" + action.key(), core.plugin(), "Action [" + action.key() + "] is not registered (menu "
                     + ctx.menu().id() + ")" + Keys.didYouMean(action.key(), keys()).map(h -> ", " + h).orElse(""));
             return;
         }
-        TextPipeline.Escape escape = def.get().escape();
-        String argument = escape == null ? action.args() : core.text().resolve(action.args(), ctx, escape);
-        def.get().handler().execute(ctx.withArgument(argument));
+        Def def = found.get();
+        ActionArgs raw = action.split(def.type());
+        TextPipeline.Escape escape = def.escape();
+        String text = escape == null ? raw.text() : core.text().resolve(raw.text(), ctx, escape);
+        ActionArgs args = null;
+        if (!def.type().flags().isEmpty()) {
+            Map<String, String> flags = new LinkedHashMap<>();
+            raw.flags().forEach((k, v) -> flags.put(k, core.text().resolve(v, ctx, TextPipeline.Escape.COMMAND)));
+            args = ActionArgs.of(text, flags);
+        }
+        def.handler().execute(ctx.withArguments(text, args));
     }
 
     Core core() {
         return core;
     }
 
-    private void warnOnce(String key, String message) {
+    void warnOnce(String key, Plugin logTo, String message) {
         if (warned.add(key)) {
-            core.plugin().getLogger().warning(message);
+            logTo.getLogger().warning(message);
         }
     }
 }

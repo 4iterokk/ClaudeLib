@@ -1,5 +1,8 @@
 package dev.claudelib.core.action;
 
+import dev.claudelib.api.action.ActionArgs;
+import dev.claudelib.api.action.ActionFlag;
+import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.menu.MenuContext;
 import dev.claudelib.api.menu.MenuDefinition;
 import dev.claudelib.api.menu.MenuId;
@@ -13,13 +16,21 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 /** Registers the built-in {@code [type]} actions. */
 public final class BuiltinActions {
@@ -66,31 +77,218 @@ public final class BuiltinActions {
             }
         }, "[op] <command> — run as the player with temporary op (disabled by default)", Escape.COMMAND);
 
-        r.registerBuiltin("message", ctx -> ctx.player().sendMessage(text(ctx, ctx.argument())),
-                "[message] <text> — chat message to the player", null);
+        ActionFlag all = ActionFlag.toggle("all", "Every online player");
+        ActionFlag world = ActionFlag.toggle("world", "Every player in the player's world");
+        ActionFlag perm = ActionFlag.text("perm", "Only receivers with this permission", "permission");
 
-        r.registerBuiltin("broadcast", ctx -> Bukkit.getServer().broadcast(text(ctx, ctx.argument())),
-                "[broadcast] <text> — chat message to everyone", null);
+        r.registerBuiltin(ActionType.builder("message")
+                .usage("[message] <text> [-all|-world] [-perm:<permission>]")
+                .description("Chat message to the player (or to -all / -world)")
+                .argument(ActionType.ArgumentMode.TEMPLATE)
+                .flags(all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    Component msg = ctx.text(ctx.argument());
+                    receivers(ctx, ctx.args(), false).forEach(p -> p.sendMessage(msg));
+                })
+                .build());
 
-        r.registerBuiltin("actionbar", ctx -> ctx.player().sendActionBar(text(ctx, ctx.argument())),
-                "[actionbar] <text> — action bar message", null);
+        r.registerBuiltin(ActionType.builder("broadcast")
+                .usage("[broadcast] <text> [-world] [-perm:<permission>]")
+                .description("Chat message to everyone (and console)")
+                .argument(ActionType.ArgumentMode.TEMPLATE)
+                .flags(world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    Component msg = ctx.text(ctx.argument());
+                    if (ctx.args().has("world") || ctx.args().flag("perm").isPresent()) {
+                        receivers(ctx, ctx.args(), true).forEach(p -> p.sendMessage(msg));
+                    } else {
+                        Bukkit.getServer().broadcast(msg);
+                    }
+                })
+                .build());
 
-        r.registerBuiltin("title", ctx -> {
-            String[] parts = ctx.argument().split(";", -1);
-            Component title = text(ctx, parts[0]);
-            Component sub = parts.length > 1 ? text(ctx, parts[1]) : Component.empty();
-            int in = parts.length > 2 ? intOr(parts[2], 10) : 10;
-            int stay = parts.length > 3 ? intOr(parts[3], 40) : 40;
-            int out = parts.length > 4 ? intOr(parts[4], 10) : 10;
-            ctx.player().showTitle(Title.title(title, sub, Title.Times.times(
-                    Duration.ofMillis(in * 50L), Duration.ofMillis(stay * 50L), Duration.ofMillis(out * 50L))));
-        }, "[title] <title>;<subtitle>;<fadeIn>;<stay>;<fadeOut> — ticks", null);
+        r.registerBuiltin(ActionType.builder("actionbar")
+                .usage("[actionbar] <text> [-duration|-d:<duration>] [-all|-world] [-perm:<permission>]")
+                .description("Action bar message; -d keeps it visible longer than vanilla's ~2s")
+                .argument(ActionType.ArgumentMode.TEMPLATE)
+                .flags(ActionFlag.duration("duration", "How long to keep it visible", "d"), all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    Component msg = ctx.text(ctx.argument());
+                    int ticks = ctx.args().ticks("duration", 0);
+                    receivers(ctx, ctx.args(), false).forEach(p -> core.displays().actionBar(p, msg, ticks));
+                })
+                .build());
 
-        r.registerBuiltin("sound", ctx -> Sounds.parse(ctx.argument())
-                        .ifPresentOrElse(s -> ctx.player().playSound(s, net.kyori.adventure.sound.Sound.Emitter.self()),
-                                () -> core.plugin().getLogger().warning("Bad sound '" + ctx.argument() + "' in "
-                                        + ctx.menu().id())),
-                "[sound] <key> [volume] [pitch]", Escape.COMMAND);
+        r.registerBuiltin(ActionType.builder("title")
+                .usage("[title] <title>;<subtitle> [-in:<duration>] [-stay:<duration>] [-out:<duration>] "
+                        + "[-subtitle|-sub:<text>] [-all|-world]")
+                .description("Title + subtitle; the old form title;subtitle;fadeIn;stay;fadeOut also works")
+                .argument(ActionType.ArgumentMode.TEMPLATE)
+                .flags(ActionFlag.duration("in", "Fade in (default 10 ticks)", "fade-in", "fadein"),
+                        ActionFlag.duration("stay", "Stay (default 40 ticks)"),
+                        ActionFlag.duration("out", "Fade out (default 10 ticks)", "fade-out", "fadeout"),
+                        ActionFlag.text("subtitle", "Subtitle (instead of ;subtitle)", "sub"),
+                        all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    ActionArgs args = ctx.args();
+                    String[] parts = ctx.argument().split(";", -1);
+                    Component title = ctx.text(parts[0]);
+                    String subRaw = args.flag("subtitle").orElse(parts.length > 1 ? parts[1] : "");
+                    Component sub = subRaw.isEmpty() ? Component.empty() : ctx.text(subRaw);
+                    int in = args.ticks("in", parts.length > 2 ? ticksOr(ctx.resolve(parts[2]), 10) : 10);
+                    int stay = args.ticks("stay", parts.length > 3 ? ticksOr(ctx.resolve(parts[3]), 40) : 40);
+                    int out = args.ticks("out", parts.length > 4 ? ticksOr(ctx.resolve(parts[4]), 10) : 10);
+                    Title t = Title.title(title, sub, Title.Times.times(
+                            Duration.ofMillis(in * 50L), Duration.ofMillis(stay * 50L), Duration.ofMillis(out * 50L)));
+                    receivers(ctx, args, false).forEach(p -> p.showTitle(t));
+                })
+                .build());
+
+        r.registerBuiltin(ActionType.builder("sound")
+                .usage("[sound] <key> [volume] [pitch] [-volume|-v:<n>] [-pitch|-p:<n>] [-source|-s:<source>] "
+                        + "[-all|-world]")
+                .description("Play a sound to the player; flags override the positional volume/pitch")
+                .argument(ActionType.ArgumentMode.COMMAND)
+                .flags(ActionFlag.decimal("volume", "Volume (default 1)", "v", "vol"),
+                        ActionFlag.decimal("pitch", "Pitch 0.5..2 (default 1)", "p"),
+                        ActionFlag.text("source", "master, music, record, weather, block, hostile, neutral, "
+                                + "player, ambient, voice, ui", "s", "category"),
+                        all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    ActionArgs args = ctx.args();
+                    Optional<Sound> parsed = Sounds.parse(ctx.argument());
+                    if (parsed.isEmpty()) {
+                        warn(core, "sound", ctx, "bad sound '" + ctx.argument() + "'");
+                        return;
+                    }
+                    Sound base = parsed.get();
+                    Sound.Source source = args.flag("source")
+                            .map(v -> ActionArgs.parseEnum(v, Sound.Source.class).orElseGet(() -> {
+                                warn(core, "sound", ctx, "unknown -source:" + v);
+                                return base.source();
+                            }))
+                            .orElse(base.source());
+                    Sound sound = Sound.sound(base.name(), source, args.decimal("volume", base.volume()),
+                            args.decimal("pitch", base.pitch()));
+                    receivers(ctx, args, false).forEach(p -> p.playSound(sound, Sound.Emitter.self()));
+                })
+                .build());
+
+        r.registerBuiltin(ActionType.builder("bossbar")
+                .usage("[bossbar] <text> [-color|-c:<color>] [-style|-o:<overlay>] [-progress|-p:<0..1>] "
+                        + "[-duration|-d:<duration>] [-countdown] [-id:<id>] [-all|-world]")
+                .description("Timed boss bar; the same -id replaces the previous bar")
+                .argument(ActionType.ArgumentMode.TEMPLATE)
+                .flags(ActionFlag.text("color", "pink, blue, red, green, yellow, purple, white", "c", "colour"),
+                        ActionFlag.text("style", "progress, 6, 10, 12, 20 (notches)", "o", "overlay"),
+                        ActionFlag.decimal("progress", "Fill 0..1 (default 1)", "p"),
+                        ActionFlag.duration("duration", "How long (default 5s, 0 = until [bossbar_hide])", "d"),
+                        ActionFlag.toggle("countdown", "Progress runs down to 0 over the duration"),
+                        ActionFlag.text("id", "Bar id for replacing/hiding (default 'default')"),
+                        all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    ActionArgs args = ctx.args();
+                    BossBar.Color color = args.flag("color").map(v -> ActionArgs.parseEnum(v, BossBar.Color.class)
+                            .orElseGet(() -> {
+                                warn(core, "bossbar", ctx, "unknown -color:" + v);
+                                return BossBar.Color.WHITE;
+                            })).orElse(BossBar.Color.WHITE);
+                    BossBar.Overlay overlay = args.flag("style").map(v -> overlay(v).orElseGet(() -> {
+                        warn(core, "bossbar", ctx, "unknown -style:" + v);
+                        return BossBar.Overlay.PROGRESS;
+                    })).orElse(BossBar.Overlay.PROGRESS);
+                    float progress = Math.max(0f, Math.min(1f, args.decimal("progress", 1f)));
+                    int ticks = args.ticks("duration", 100);
+                    boolean countdown = args.has("countdown");
+                    String id = args.string("id", "default");
+                    Component name = ctx.text(ctx.argument()); // resolved for the acting player
+                    for (Player p : receivers(ctx, args, false)) {
+                        core.displays().showBar(p, id, BossBar.bossBar(name, progress, color, overlay), ticks,
+                                countdown);
+                    }
+                })
+                .build());
+
+        r.registerBuiltin(ActionType.builder("bossbar_hide")
+                .usage("[bossbar_hide] [id] [-all|-world]")
+                .description("Hide a boss bar shown by [bossbar] (all of them without an id)")
+                .argument(ActionType.ArgumentMode.COMMAND)
+                .flags(all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    String id = ctx.argument().trim();
+                    receivers(ctx, ctx.args(), false).forEach(p -> {
+                        if (id.isEmpty()) {
+                            core.displays().hideBars(p);
+                        } else {
+                            core.displays().hideBar(p, id);
+                        }
+                    });
+                })
+                .build());
+
+        r.registerBuiltin("chat", ctx -> {
+            String text = ctx.argument();
+            if (!text.isEmpty()) {
+                ctx.player().chat(text);
+            }
+        }, "[chat] <message> — make the player say something in chat", Escape.COMMAND);
+
+        r.registerBuiltin(ActionType.builder("effect")
+                .usage("[effect] <type> [-duration|-d:<duration>] [-amplifier|-a:<n>] [-infinite] [-ambient] "
+                        + "[-hide-particles] [-hide-icon] [-all|-world]")
+                .description("Give a potion effect (default 30s, amplifier 0 = level I)")
+                .argument(ActionType.ArgumentMode.COMMAND)
+                .flags(ActionFlag.duration("duration", "Duration (default 30s)", "d"),
+                        ActionFlag.integer("amplifier", "Amplifier, 0 = level I", "a", "amp"),
+                        ActionFlag.toggle("infinite", "Never runs out"),
+                        ActionFlag.toggle("ambient", "Beacon-style ambient effect"),
+                        ActionFlag.toggle("hide-particles", "No particles", "noparticles"),
+                        ActionFlag.toggle("hide-icon", "No HUD icon", "noicon"),
+                        all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    ActionArgs args = ctx.args();
+                    String name = args.word(0).orElse("");
+                    Optional<PotionEffectType> type = effect(name);
+                    if (type.isEmpty()) {
+                        warn(core, "effect", ctx, "unknown effect '" + name + "'");
+                        return;
+                    }
+                    int ticks = args.has("infinite") ? PotionEffect.INFINITE_DURATION : args.ticks("duration", 600);
+                    PotionEffect effect = new PotionEffect(type.get(), ticks, Math.max(0, args.integer("amplifier", 0)),
+                            args.has("ambient"), !args.has("hide-particles"), !args.has("hide-icon"));
+                    receivers(ctx, args, false).forEach(p -> p.addPotionEffect(effect));
+                })
+                .build());
+
+        r.registerBuiltin(ActionType.builder("remove_effect")
+                .usage("[remove_effect] <type|all> [-all|-world]")
+                .description("Remove a potion effect, or all of them")
+                .argument(ActionType.ArgumentMode.COMMAND)
+                .flags(all, world, perm)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    String name = ctx.args().word(0).orElse("all");
+                    if (name.equalsIgnoreCase("all")) {
+                        receivers(ctx, ctx.args(), false).forEach(p ->
+                                p.getActivePotionEffects().forEach(e -> p.removePotionEffect(e.getType())));
+                        return;
+                    }
+                    Optional<PotionEffectType> type = effect(name);
+                    if (type.isEmpty()) {
+                        warn(core, "remove_effect", ctx, "unknown effect '" + name + "'");
+                        return;
+                    }
+                    receivers(ctx, ctx.args(), false).forEach(p -> p.removePotionEffect(type.get()));
+                })
+                .build());
 
         r.registerBuiltin("open", ctx -> {
             String[] parts = ctx.argument().trim().split("\\s+");
@@ -171,16 +369,49 @@ public final class BuiltinActions {
         }), "[set_state] <key>=<value> — session variable {state:key}; empty value removes it", Escape.COMMAND);
     }
 
-    private static Component text(Ctx ctx, String template) {
-        return ctx.core().text().parse(template, ctx, ctx.format());
+    /**
+     * Who receives a display action: the player, or {@code -all} / {@code -world} players, filtered by {@code -perm}.
+     *
+     * @param everyone default to all online players (broadcast)
+     */
+    static List<Player> receivers(Ctx ctx, ActionArgs args, boolean everyone) {
+        List<Player> out;
+        if (args.has("all") || (everyone && !args.has("world"))) {
+            out = new ArrayList<>(Bukkit.getOnlinePlayers());
+        } else if (args.has("world")) {
+            out = new ArrayList<>(ctx.player().getWorld().getPlayers());
+        } else {
+            out = new ArrayList<>(List.of(ctx.player()));
+        }
+        Optional<String> perm = args.flag("perm").filter(p -> !p.isBlank());
+        perm.ifPresent(p -> out.removeIf(pl -> !pl.hasPermission(p)));
+        return out;
     }
 
-    private static int intOr(String s, int def) {
-        try {
-            return Integer.parseInt(s.trim());
-        } catch (NumberFormatException e) {
-            return def;
-        }
+    private static Optional<BossBar.Overlay> overlay(String v) {
+        String s = v.trim().toLowerCase(Locale.ROOT);
+        return switch (s) {
+            case "progress", "solid", "0", "1" -> Optional.of(BossBar.Overlay.PROGRESS);
+            case "6", "notched_6", "segmented_6" -> Optional.of(BossBar.Overlay.NOTCHED_6);
+            case "10", "notched_10", "segmented_10" -> Optional.of(BossBar.Overlay.NOTCHED_10);
+            case "12", "notched_12", "segmented_12" -> Optional.of(BossBar.Overlay.NOTCHED_12);
+            case "20", "notched_20", "segmented_20" -> Optional.of(BossBar.Overlay.NOTCHED_20);
+            default -> Optional.empty();
+        };
+    }
+
+    private static Optional<PotionEffectType> effect(String name) {
+        NamespacedKey key = NamespacedKey.fromString(name.trim().toLowerCase(Locale.ROOT));
+        return key == null ? Optional.empty() : Optional.ofNullable(Registry.EFFECT.get(key));
+    }
+
+    private static void warn(Core core, String action, Ctx ctx, String message) {
+        core.actions().warnOnce(action + ":" + message, core.plugin(),
+                "[" + action + "] " + message + " (menu " + ctx.menu().id() + ")");
+    }
+
+    private static int ticksOr(String s, int def) {
+        return ActionArgs.parseTicks(s).orElse(def);
     }
 
     private static void money(Core core, Ctx ctx, boolean give) {

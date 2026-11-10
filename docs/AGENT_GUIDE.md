@@ -44,7 +44,7 @@ Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudeli
 | `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
 | `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
 | `MenuContext` | passed on open | typed `ContextKey<T>` values (`{ctx:key}`) + string args (`{arg:name}`) |
-| Action line | `"[type] args"` | `"<delay=20> <chance=50> [message] Hi"` |
+| Action line | `"[type] args -flag:v"` | `"<delay=20> <chance=50> [sound] ui.button.click -p:2"` |
 | Requirement block | YAML map | `requirements:` + optional `minimum_requirements`, `deny_commands` |
 
 Your extensions are namespaced by your plugin name: action `heal` from `ClaudeExample` is used as
@@ -75,11 +75,7 @@ items:
     slots: [0-26]
     hide_tooltip: true
     priority: 100          # lower number = higher priority; filler loses everywhere
-  close:
-    material: BARRIER
-    slot: 22
-    display_name: "<red>Close"
-    click_commands: ["[close]"]
+  close: { material: BARRIER, slot: 22, display_name: "<red>Close", click_commands: ["[close]"] }
 ```
 
 ## Recipe 2 — open with context
@@ -159,6 +155,18 @@ api.placeholders().register(this, "coins",
 
 `ctx.argument()` is the text after `]` with placeholders resolved. Throw
 `RequirementConfigException` from a factory for bad YAML; it becomes a load error with file and line.
+For flags (`-amount:5 -silent`) register an `ActionType` (see `docs/ACTIONS.md`) and read `ctx.args()`.
+
+## Recipe 6 — run actions outside menus
+
+`ActionScript coinReward = api.actions().compile(this, lines)` once (problems in `errors()`), then:
+
+<!-- snippet:action-script-run -->
+```java
+coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
+// one-off lines:
+ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
+```
 
 ## Recipe 5 — paginated list
 
@@ -240,11 +248,14 @@ items:
 
 ## Actions
 
-`[player] cmd` · `[console] cmd` · `[op] cmd` (off by default) · `[message] text` ·
-`[broadcast] text` · `[actionbar] text` · `[title] title;subtitle;in;stay;out` ·
-`[sound] key vol pitch` · `[open] menu|plugin:menu args...` · `[back]` · `[close]` · `[refresh]` ·
-`[page] next|prev|first|last|N` · `[connect] server` · `[give_money] n` / `[take_money] n` (Vault) ·
-`[set_state] key=value` · `[yourplugin:key] args`. Modifiers: `<delay=ticks>`, `<chance=0-100>`.
+`[player] cmd` · `[console] cmd` · `[op] cmd` (off) · `[chat] msg` · `[message] text` · `[broadcast] text` ·
+`[actionbar] text -d:5s` · `[title] title;subtitle -in:10 -stay:2s -out:10` · `[sound] key -v:1 -p:1.5 -s:ui` ·
+`[bossbar] text -c:red -o:10 -p:0.5 -d:10s -countdown -id:x` · `[bossbar_hide] [id]` ·
+`[effect] speed -d:30s -a:1` · `[remove_effect] type|all` · `[open] menu args...` · `[back]` · `[close]` ·
+`[refresh]` · `[page] next|prev|first|last|N` · `[connect] server` · `[give_money] n` / `[take_money] n` ·
+`[set_state] key=value` · `[yourplugin:key] args`. Display actions take `-all`, `-world`, `-perm:<node>`.
+Flags: `-name:value`, `-switch`, `-t:"two words"`, `\-x` literal; durations `40`, `2s`, `500ms`, `1m`.
+Modifiers: `<delay=20>`/`<delay=2s>`, `<chance=0-100>`. Full table: `docs/ACTIONS.md`.
 
 ## Requirements
 
@@ -271,13 +282,13 @@ its values keep their colours (MiniMessage or legacy `&`).
 3. **Requirement entries not under `requirements:`** — a block is `{ requirements: { name: { type: ... } } }`.
 4. **Priority backwards** — *lower* number wins. Fillers should have a *high* number (e.g. 100).
 5. **Expecting `view_requirement` deny actions to run** — they never do (they would spam on render).
-6. **Opening/closing inventories yourself inside a click handler** — use `ctx.run("[open] x")`,
-   `menus().open(...)` or `ctx.session().close()`; ClaudeLib defers them to the next tick.
+6. **Opening/closing inventories yourself in a click handler** — use `ctx.run("[open] x")` or `ctx.session().close()`.
 7. **Modifying `session.inventory()` directly** — it is re-rendered; use state + `refresh()`.
 8. **Registering actions after loading menus** — namespaced unknown actions only warn and resolve
    when run, but built-in typos (`[mesage]`) are errors. Register extensions *before* `loadDirectory`.
 9. **Blocking I/O in an `ItemSource` or placeholder** — they run on the main thread every render.
 10. **`[op]`** is disabled unless `allow-op-action: true` in `plugins/ClaudeLib/config.yml`.
+11. **Text that looks like a flag** — `[message] -all done` treats `-all` as a flag; write `\-all`.
 
 ## Verify your work
 
@@ -285,5 +296,5 @@ its values keep their colours (MiniMessage or legacy `&`).
   error/warning with `file:line path: message (hint)`.
 - `/claudelib dump-registry` → `plugins/ClaudeLib/registry.json`: all actions, requirement types,
   placeholders, item sources, menus and YAML keys currently registered.
-- `/claudelib open yourplugin:menu [player] [args...]`, `/claudelib debug <player>`, `/claudelib reload [plugin]`.
-- Offline: validate YAML against `schema/menu.schema.json` (add the `yaml-language-server` comment).
+- `/claudelib open yourplugin:menu [player] [args...]`, `/claudelib debug <player>`, `/claudelib reload [plugin]`;
+  offline: validate YAML against `schema/menu.schema.json` (add the `yaml-language-server` comment).

@@ -19,7 +19,7 @@ items:
 - **Safe by default** — every click and drag in a menu is cancelled (including shift-click,
   number keys, offhand swap, double-click collect), menu items carry a PDC marker and are purged if
   they ever leak, inventory changes from click handlers are deferred a tick.
-- **Complete** — requirements, 17 built-in actions with delay/chance modifiers, MiniMessage + legacy,
+- **Complete** — requirements, 22 built-in actions (boss bars, titles, sounds, effects...) with flags and delay/chance modifiers, MiniMessage + legacy,
   PlaceholderAPI, pagination, live updates, `[back]` history, dynamic open commands, Vault.
 - **Extensible** — register your own actions, requirement types, placeholders and pagination sources.
 - **Agent-friendly** — [AGENT_GUIDE.md](docs/AGENT_GUIDE.md), JSON Schema, precise

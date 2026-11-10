@@ -5,6 +5,7 @@ import dev.claudelib.api.item.ItemSourceRegistry;
 import dev.claudelib.api.placeholder.PlaceholderRegistry;
 import dev.claudelib.core.action.ActionRegistryImpl;
 import dev.claudelib.core.action.BuiltinActions;
+import dev.claudelib.core.action.Displays;
 import dev.claudelib.core.config.CoreConfig;
 import dev.claudelib.core.config.Messages;
 import dev.claudelib.core.hook.VaultHook;
@@ -42,6 +43,7 @@ public final class Core implements ClaudeLibApi {
     private final ClickGuard guard = new ClickGuard();
     private final BuiltinRequirements.Cooldowns cooldowns = new BuiltinRequirements.Cooldowns();
     private final VaultHook vault = new VaultHook();
+    private final Displays displays;
 
     public Core(JavaPlugin plugin, CoreConfig config, Messages messages) {
         this.plugin = plugin;
@@ -49,6 +51,7 @@ public final class Core implements ClaudeLibApi {
         this.messages = messages;
         this.text = new TextPipeline(placeholders, papi);
         this.actions = new ActionRegistryImpl(this);
+        this.displays = new Displays(plugin);
         this.requirements = new RequirementRegistryImpl(this);
         this.evaluator = new RequirementEvaluator(this);
         this.renderer = new ItemRenderer(text, new ProfileCache(plugin));
@@ -61,8 +64,7 @@ public final class Core implements ClaudeLibApi {
     /** Owning plugin disabled: drop everything it registered. */
     public void unload(Plugin owner) {
         menus.unloadPlugin(owner);
-        actions.raw().removeAll(owner);
-        actions.clearCache();
+        actions.unload(owner);
         requirements.raw().removeAll(owner);
         placeholders.raw().removeAll(owner);
         sources.raw().removeAll(owner);
@@ -111,6 +113,10 @@ public final class Core implements ClaudeLibApi {
 
     public BuiltinRequirements.Cooldowns cooldowns() {
         return cooldowns;
+    }
+
+    public Displays displays() {
+        return displays;
     }
 
     public VaultHook vault() {

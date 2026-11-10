@@ -670,6 +670,9 @@ public final class MenuParser {
                         sink.warn(p, n.line(), "Action [" + a.key() + "] is not registered (yet)",
                                 Keys.didYouMean(a.key(), actions.keys()).orElse("it will be looked up when it runs"));
                     }
+                    for (String w : a.warnings()) {
+                        sink.warn(p, n.line(), w, null);
+                    }
                     out.add(a);
                 } catch (ActionRegistryImpl.ActionParseException e) {
                     sink.errorOpt(p, n.line(), e.getMessage(), e.hint());

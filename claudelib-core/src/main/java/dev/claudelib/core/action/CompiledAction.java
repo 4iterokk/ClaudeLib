@@ -1,8 +1,11 @@
 package dev.claudelib.core.action;
 
+import dev.claudelib.api.action.ActionArgs;
 import dev.claudelib.api.action.ActionContext;
+import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.action.ClickAction;
 import dev.claudelib.core.Ctx;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
 
@@ -15,14 +18,35 @@ public final class CompiledAction implements ClickAction {
     private final String args;
     private final int delay;
     private final int chance;
+    private final List<String> warnings;
+    private volatile ActionType splitFor;
+    private volatile ActionArgs split;
 
-    CompiledAction(ActionRegistryImpl registry, String line, String key, String args, int delay, int chance) {
+    CompiledAction(ActionRegistryImpl registry, String line, String key, String args, int delay, int chance,
+                   List<String> warnings) {
         this.registry = registry;
         this.line = line;
         this.key = key;
         this.args = args;
         this.delay = delay;
         this.chance = chance;
+        this.warnings = List.copyOf(warnings);
+    }
+
+    /** @return non-fatal problems found while parsing (unknown flags) */
+    public List<String> warnings() {
+        return warnings;
+    }
+
+    /** Raw (unresolved) arguments split by {@code type}'s flags; cached per type instance. */
+    ActionArgs split(ActionType type) {
+        ActionArgs s = split;
+        if (s == null || splitFor != type) {
+            s = type.split(args);
+            split = s;
+            splitFor = type;
+        }
+        return s;
     }
 
     public String line() {

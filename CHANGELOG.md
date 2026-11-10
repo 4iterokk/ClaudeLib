@@ -3,6 +3,28 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 1.3
+
+### Added
+- **Action flags**: `-name:value`, `-alias:value`, `-switch`, quoted values, `\-` escape, durations
+  (`40`, `2s`, `500ms`, `1m`). Flags are split off before placeholder resolution (no injection),
+  literal values are type-checked at load time, unknown flags are warnings with "did you mean".
+- `ActionType` / `ActionFlag` / `ActionArgs`: register actions with declared, typed flags via
+  `ActionRegistry#register(Plugin, ActionType)`; read them with `ActionContext#args()`.
+- `ActionContext#text(String)`: format text (placeholders + MiniMessage/legacy) for the viewer.
+- `ActionScript` and `ActionRegistry#compile(...)` / `#run(...)`: run action lines outside menus,
+  from any thread, with `MenuContext` data. `ActionRegistry#type(key)` exposes registered types.
+- New actions: `[bossbar]`, `[bossbar_hide]`, `[effect]`, `[remove_effect]`, `[chat]`.
+- Flags on built-ins: `[sound] -v -p -s`, `[title] -in -stay -out -sub`, `[actionbar] -d`,
+  receivers `-all` / `-world` / `-perm:` on display actions, `[broadcast] -world -perm:`.
+- `<delay=...>` accepts durations (`<delay=2s>`).
+- `/claudelib dump-registry` lists action descriptions and flags.
+
+### Changed
+- `[title]` splits `title;subtitle` before resolving placeholders, so a `;` in a player value no
+  longer shifts the parts.
+- Text in display actions that looks like a declared flag (`-all`) is now read as a flag; write `\-all`.
+
 ## 1.2
 
 ### Added

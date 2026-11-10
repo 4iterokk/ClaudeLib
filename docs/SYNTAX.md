@@ -112,18 +112,23 @@ view_requirement:              # also click_requirement, open_requirement, <kind
 
 Used in `click_commands`, `left_click_commands` / `right_click_commands` / …, `open_commands`,
 `close_commands`, and `success_commands` / `deny_commands` of requirements. Format:
-`"<modifiers> [type] arguments"`.
+`"<modifiers> [type] arguments -flag:value -switch"`.
 
 | Action | Usage | Effect |
 |---|---|---|
 | `[player]` | `[player] spawn` | Run a command as the player (no leading `/`) |
 | `[console]` | `[console] give {player} diamond 1` | Run a command as console |
 | `[op]` | `[op] fly` | Run as the player with temporary op — **disabled by default** (`allow-op-action`) |
-| `[message]` | `[message] <green>Hello {player}` | Chat message to the player |
-| `[broadcast]` | `[broadcast] <gold>{player} opened kits` | Chat message to everyone |
-| `[actionbar]` | `[actionbar] <red>Cooldown` | Action bar message |
-| `[title]` | `[title] <gold>Title;<gray>Subtitle;10;40;10` | Title; subtitle; fadeIn; stay; fadeOut (ticks) |
-| `[sound]` | `[sound] minecraft:entity.player.levelup 1 1` | Play a sound: key [volume] [pitch] |
+| `[chat]` | `[chat] Hello!` | The player says it in chat |
+| `[message]` | `[message] <green>Hello {player}` | Chat message to the player (`-all`, `-world`, `-perm:x`) |
+| `[broadcast]` | `[broadcast] <gold>{player} opened kits` | Chat message to everyone (`-world`, `-perm:x`) |
+| `[actionbar]` | `[actionbar] <red>Cooldown -d:5s` | Action bar message; `-d` keeps it visible |
+| `[title]` | `[title] <gold>Title;<gray>Subtitle -in:10 -stay:2s -out:10` | Title + subtitle (old form `title;sub;10;40;10` works) |
+| `[sound]` | `[sound] entity.player.levelup -v:1 -p:1.5 -s:ui` | Play a sound: key [volume] [pitch], `-volume`/`-v`, `-pitch`/`-p`, `-source`/`-s` |
+| `[bossbar]` | `[bossbar] <red>Boss -c:red -o:10 -p:1 -d:30s -countdown -id:boss` | Timed boss bar |
+| `[bossbar_hide]` | `[bossbar_hide] boss` | Hide a boss bar (all without an id) |
+| `[effect]` | `[effect] speed -d:30s -a:1 -hide-particles` | Give a potion effect |
+| `[remove_effect]` | `[remove_effect] speed` | Remove an effect (`all` for every effect) |
 | `[open]` | `[open] stats {player}` | Open a menu (`id` or `plugin:id`) with args |
 | `[back]` | `[back]` | Reopen the previous menu from history |
 | `[close]` | `[close]` | Close the menu |
@@ -134,7 +139,12 @@ Used in `click_commands`, `left_click_commands` / `right_click_commands` / …, 
 | `[take_money]` | `[take_money] 100` | Withdraw money (Vault) |
 | `[set_state]` | `[set_state] tab=2` | Session variable, read as `{state:tab}`; empty value removes it |
 
-**Modifiers** (before the type, combinable): `<delay=20>` runs N ticks later, `<chance=50>` runs
+**Flags**: `-name:value` (or `-name=value`, `-alias:value`), bare `-switch`, quoted `-sub:"two words"`;
+`\-x` is literal text. Durations: `40` (ticks), `2s`, `500ms`, `1m`. Display actions accept `-all`
+(every online player), `-world` (same world) and `-perm:<permission>`. Bad literal flag values are
+load errors; unknown flags are warnings with a "did you mean" hint.
+
+**Modifiers** (before the type, combinable): `<delay=20>` (or `<delay=2s>`) runs later, `<chance=50>` runs
 with N % probability — e.g. `"<delay=40> <chance=10> [message] <gold>Lucky!"`.
 
 **Custom actions** registered by other plugins are namespaced: `[claudeduels:queue] ranked`.

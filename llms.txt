@@ -9,7 +9,7 @@
 
 - [Agent guide](docs/AGENT_GUIDE.md): dependency setup, 5 copy-paste recipes, all keys, common mistakes. Start here.
 - [YAML syntax](docs/SYNTAX.md): every menu and item key, requirement blocks, placeholders, pagination, errors.
-- [Actions](docs/ACTIONS.md): `[type] args` lines, modifiers, escaping.
+- [Actions](docs/ACTIONS.md): `[type] args -flag:value` lines, modifiers, flags, escaping, custom `ActionType`s, running actions outside menus (`ActionScript`).
 - [Requirements](docs/REQUIREMENTS.md): built-in requirement types and their keys.
 - [Recipes](docs/RECIPES.md): confirm dialogs, paginated lists, tabs, shops, live items.
 
