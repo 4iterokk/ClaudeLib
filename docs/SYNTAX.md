@@ -110,8 +110,36 @@ view_requirement:              # also click_requirement, open_requirement, <kind
 
 ## Action lines
 
-`"<modifiers> [type] arguments"` — see [ACTIONS.md](ACTIONS.md). A single string is accepted
-where a list is expected.
+Used in `click_commands`, `left_click_commands` / `right_click_commands` / …, `open_commands`,
+`close_commands`, and `success_commands` / `deny_commands` of requirements. Format:
+`"<modifiers> [type] arguments"`.
+
+| Action | Usage | Effect |
+|---|---|---|
+| `[player]` | `[player] spawn` | Run a command as the player (no leading `/`) |
+| `[console]` | `[console] give {player} diamond 1` | Run a command as console |
+| `[op]` | `[op] fly` | Run as the player with temporary op — **disabled by default** (`allow-op-action`) |
+| `[message]` | `[message] <green>Hello {player}` | Chat message to the player |
+| `[broadcast]` | `[broadcast] <gold>{player} opened kits` | Chat message to everyone |
+| `[actionbar]` | `[actionbar] <red>Cooldown` | Action bar message |
+| `[title]` | `[title] <gold>Title;<gray>Subtitle;10;40;10` | Title; subtitle; fadeIn; stay; fadeOut (ticks) |
+| `[sound]` | `[sound] minecraft:entity.player.levelup 1 1` | Play a sound: key [volume] [pitch] |
+| `[open]` | `[open] stats {player}` | Open a menu (`id` or `plugin:id`) with args |
+| `[back]` | `[back]` | Reopen the previous menu from history |
+| `[close]` | `[close]` | Close the menu |
+| `[refresh]` | `[refresh]` | Re-render the menu |
+| `[page]` | `[page] next` | Pagination: `next`, `prev`, `first`, `last` or a number |
+| `[connect]` | `[connect] lobby` | BungeeCord/Velocity server switch |
+| `[give_money]` | `[give_money] 100` | Deposit money (Vault) |
+| `[take_money]` | `[take_money] 100` | Withdraw money (Vault) |
+| `[set_state]` | `[set_state] tab=2` | Session variable, read as `{state:tab}`; empty value removes it |
+
+**Modifiers** (before the type, combinable): `<delay=20>` runs N ticks later, `<chance=50>` runs
+with N % probability — e.g. `"<delay=40> <chance=10> [message] <gold>Lucky!"`.
+
+**Custom actions** registered by other plugins are namespaced: `[claudeduels:queue] ranked`.
+Run `/claudelib dump-registry` to list every registered action. Full reference: [ACTIONS.md](ACTIONS.md).
+A single string is accepted where a list is expected.
 
 ## Text
 
