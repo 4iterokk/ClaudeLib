@@ -60,6 +60,7 @@ WARNING kits.yml:4 update_intervl: Unknown key 'update_intervl' (ignored) (did y
 | `close_commands` | action list | — | Run when the player closes the menu (not when switching to another menu, reloading or quitting). |
 | `open_sound` | text | — | `"<key> [volume] [pitch]"`, e.g. `"minecraft:block.chest.open 1 1"` |
 | `pagination` | block | — | See [Pagination](#pagination). |
+| `animation` | block | — | Optional opening animation. See [Animation](#animation). |
 | `items` | map | — | Item key → item definition. |
 
 ## Item keys
@@ -205,6 +206,54 @@ items:
 Pagination slots show entries first; slots without an entry show `empty_item` if set, otherwise
 regular items. `[page] next|prev|first|last|N` changes the page; `has next page` /
 `has previous page` requirements hide arrows.
+
+## Animation
+
+Optional. Decides which slots appear on which tick after the menu opens. Menus without
+`animation:` open exactly as before.
+
+```yaml
+menu_title: "<gold>Rewards"
+rows: 3
+animation:
+  frames:                       # tick after opening -> slots that appear on that tick
+    0: [13]                     # tick 0 = immediately
+    2: "12,14"
+    4: [11, 15]
+    6: [10-16]                  # already shown slots are skipped (earliest tick wins, with a warning)
+  sound: "minecraft:block.note_block.hat 1 2"         # optional, on every frame
+  finish_sound: "minecraft:entity.player.levelup 1 1" # optional, after the last frame
+  placeholder:                  # optional: shown in slots that did not appear yet (default: empty)
+    material: BLACK_STAINED_GLASS_PANE
+    display_name: " "
+  skip_on_click: true           # default true: a click shows everything at once (the click is consumed)
+  finish_commands:              # optional actions after the last frame (also after a skip)
+    - "[set_state] ready=yes"
+items:
+  reward:
+    material: CHEST
+    slots: [10-16]
+    display_name: "<yellow>Reward"
+```
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `frames` | map tick → slots | **required** | Ticks are `>= 0` (20 ticks = 1 s). Slots use the same syntax as `slots`. Slots not in any frame are shown at once. |
+| `sound` | text | — | `"<key> [volume] [pitch]"`, played on every frame that shows slots. |
+| `finish_sound` | text | — | Played when the last frame is shown. |
+| `placeholder` | item | — | Item shown in waiting slots. Not clickable. |
+| `skip_on_click` | bool | `true` | A click in the menu finishes the animation instead of clicking an item. With `false`, waiting slots simply ignore clicks. |
+| `finish_commands` | action list | — | Run once the animation ends (not when the menu is closed first). |
+
+- Waiting slots are never clickable and are not touched by `update_interval` or `[refresh]`.
+- Animated slots can hold regular items, pagination entries or `empty_item`s; whatever the slot
+  would show appears on its tick.
+- The animation plays on every open, including `[back]` and page-independent reopens; page changes
+  and title changes do not restart it.
+- A broken `animation:` block never stops the menu from loading: bad frames are reported by
+  `/claudelib validate` and skipped; with no valid frame the menu opens without animation.
+- Java: `Menu.builder(...).animation(MenuAnimation.builder().frame(0, 13).frame(2, "12,14").build())`;
+  at runtime `MenuSession#isAnimating()` / `#skipAnimation()`.
 
 ## Sessions, history and reload
 

@@ -101,6 +101,9 @@
     "pagination": {
       "$ref": "#/$defs/pagination"
     },
+    "animation": {
+      "$ref": "#/$defs/animation"
+    },
     "items": {
       "type": "object",
       "additionalProperties": {
@@ -176,6 +179,72 @@
           "$ref": "#/$defs/actionList"
         }
       }
+    },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional opening animation: which slots appear on which tick after opening. Unlisted slots show at once.",
+      "required": [
+        "frames"
+      ],
+      "properties": {
+        "frames": {
+          "type": "object",
+          "description": "tick (ticks after opening, >= 0) -> slots that appear on that tick.",
+          "propertyNames": {
+            "pattern": "^\\d+$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/slotList"
+          }
+        },
+        "sound": {
+          "type": "string",
+          "description": "Played on every frame: \"key volume pitch\"."
+        },
+        "finish_sound": {
+          "type": "string",
+          "description": "Played when the last frame is shown."
+        },
+        "placeholder": {
+          "$ref": "#/$defs/item",
+          "description": "Item shown in a slot until it appears (default: empty slot)."
+        },
+        "skip_on_click": {
+          "type": "boolean",
+          "default": true,
+          "description": "A click in the menu shows all remaining slots at once (the click is consumed)."
+        },
+        "finish_commands": {
+          "$ref": "#/$defs/actionList"
+        }
+      }
+    },
+    "slotList": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$"
+              }
+            ]
+          }
+        }
+      ]
     },
     "pagination": {
       "type": "object",

@@ -77,6 +77,16 @@ public final class MenuListener implements Listener {
         }
         lastClick.put(player.getUniqueId(), now);
 
+        if (session.isAnimating() && session.menu().animation().map(a -> a.skipOnClick()).orElse(false)) {
+            core.guard().enter();
+            try {
+                session.skipAnimation(); // the click only finishes the animation
+            } finally {
+                core.guard().exit();
+            }
+            return;
+        }
+
         core.guard().enter();
         try {
             dispatch(session, raw, event.getClick());

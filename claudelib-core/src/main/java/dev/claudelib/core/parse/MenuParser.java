@@ -5,6 +5,7 @@ import dev.claudelib.api.item.ItemTemplate;
 import dev.claudelib.api.menu.ClickHandler;
 import dev.claudelib.api.menu.ClickKind;
 import dev.claudelib.api.menu.ConfigError;
+import dev.claudelib.api.menu.MenuAnimation;
 import dev.claudelib.api.menu.MenuDefinition;
 import dev.claudelib.api.menu.MenuId;
 import dev.claudelib.api.menu.MenuItemDefinition;
@@ -74,11 +75,14 @@ public final class MenuParser {
     public static final Set<String> MENU_KEYS = Collections.unmodifiableSet(new LinkedHashSet<>(List.of(
             "id", "menu_title", "size", "rows", "inventory_type", "text_format", "open_command", "register_command",
             "args", "args_usage_message", "update_interval", "open_requirement", "open_commands", "close_commands",
-            "open_sound", "pagination", "items")));
+            "open_sound", "pagination", "animation", "items")));
 
     public static final Set<String> ITEM_KEYS;
 
     public static final Set<String> PAGINATION_KEYS = Set.of("slots", "source", "empty_item");
+
+    public static final Set<String> ANIMATION_KEYS = Set.of(
+            "frames", "sound", "finish_sound", "placeholder", "skip_on_click", "finish_commands");
 
     public static final Set<String> REQUIREMENT_BLOCK_KEYS = Set.of(
             "requirements", "minimum_requirements", "stop_at_success", "deny_commands");
@@ -317,12 +321,16 @@ public final class MenuParser {
             }
             menuLevelErrors += sink.errorCount() - pagErrorsBefore;
 
+            // Animation is optional and never prevents registration: bad parts are reported and skipped.
+            Optional<MenuAnimation> animation = m.has("animation") ? animation(m.get("animation"), size)
+                    : Optional.empty();
+
             if (menuLevelErrors > 0 || id == null || title.isEmpty()) {
                 return new Outcome(Optional.empty(), Optional.ofNullable(id), sink.errors());
             }
             MenuDefinition def = new MenuDefinition(id, owner, title.get(), type, size, format, commands, register,
                     args, usage, Math.max(0, interval), openReq, openActions, closeActions, sound, pagination, items,
-                    source);
+                    source, animation);
             return new Outcome(Optional.of(def), Optional.of(id), sink.errors());
         }
 
@@ -382,6 +390,94 @@ public final class MenuParser {
             }
             return Optional.of(new PaginationSettings(slots, src, Optional.empty(), empty,
                     Optional.ofNullable(entryTemplate)));
+        }
+
+        // ---- animation ---------------------------------------------------------------------
+
+        Optional<MenuAnimation> animation(YNode node, int size) {
+            if (node instanceof YScalar s && s.isNull()) {
+                return Optional.empty();
+            }
+            if (!(node instanceof YMap a)) {
+                sink.error("animation", node.line(), "'animation' must be a map", "keys: " + ANIMATION_KEYS);
+                return Optional.empty();
+            }
+            unknownKeys(a, "animation", ANIMATION_KEYS);
+            MenuAnimation.Builder b = MenuAnimation.builder();
+            int frames = 0;
+            YNode framesNode = a.get("frames");
+            if (framesNode instanceof YMap fm) {
+                Map<Integer, String> owners = new LinkedHashMap<>();
+                for (String tickText : fm.entries().keySet()) {
+                    String path = "animation.frames." + tickText;
+                    int line = fm.lineOf(tickText);
+                    int tick;
+                    try {
+                        tick = Integer.parseInt(tickText.trim());
+                    } catch (NumberFormatException e) {
+                        sink.error(path, line, "Frame key must be a tick number, got '" + tickText + "'",
+                                "e.g. 0: [4] or 5: \"10-16\"");
+                        continue;
+                    }
+                    if (tick < 0) {
+                        sink.error(path, line, "Frame tick must be >= 0, got " + tick, null);
+                        continue;
+                    }
+                    List<Integer> slots = new ArrayList<>();
+                    for (int slot : slots(fm, tickText, path)) {
+                        if (slot >= size) {
+                            sink.error(path, line, "Slot " + slot + " is outside the menu (size " + size + ")",
+                                    "slots are 0.." + (size - 1));
+                            continue;
+                        }
+                        String other = owners.putIfAbsent(slot, tickText);
+                        if (other != null) {
+                            sink.warn(path, line, "Slot " + slot + " is already in frame " + other
+                                    + "; the earliest tick wins", null);
+                            continue;
+                        }
+                        slots.add(slot);
+                    }
+                    if (!slots.isEmpty()) {
+                        b.frame(tick, slots.stream().mapToInt(Integer::intValue).toArray());
+                        frames++;
+                    }
+                }
+            } else if (framesNode != null && !(framesNode instanceof YScalar s && s.isNull())) {
+                sink.error("animation.frames", a.lineOf("frames"), "'frames' must be a map of tick -> slots",
+                        "e.g. frames: { 0: [13], 2: \"12,14\" }");
+            }
+            if (frames == 0) {
+                sink.warn("animation", a.line(), "Animation has no frames (ignored)",
+                        "add frames: { 0: [13], 2: \"12,14\" }");
+                return Optional.empty();
+            }
+            str(a, "sound", "animation.sound").ifPresent(sound -> {
+                if (Sounds.parse(sound).isEmpty()) {
+                    sink.error("animation.sound", a.lineOf("sound"), "Invalid sound '" + sound + "' (ignored)",
+                            "use \"key volume pitch\", e.g. \"minecraft:block.note_block.hat 1 2\"");
+                } else {
+                    b.sound(sound);
+                }
+            });
+            str(a, "finish_sound", "animation.finish_sound").ifPresent(sound -> {
+                if (Sounds.parse(sound).isEmpty()) {
+                    sink.error("animation.finish_sound", a.lineOf("finish_sound"), "Invalid sound '" + sound
+                            + "' (ignored)", "use \"key volume pitch\"");
+                } else {
+                    b.finishSound(sound);
+                }
+            });
+            if (a.get("placeholder") instanceof YMap pm) {
+                item("placeholder", pm, "animation.placeholder", size, false)
+                        .map(MenuItemDefinition::item).ifPresent(b::placeholder);
+            } else if (a.has("placeholder") && !(a.get("placeholder") instanceof YScalar s && s.isNull())) {
+                sink.error("animation.placeholder", a.lineOf("placeholder"), "'placeholder' must be an item map",
+                        "e.g. placeholder: { material: BLACK_STAINED_GLASS_PANE, display_name: \" \" }");
+            }
+            bool(a, "skip_on_click", "animation.skip_on_click").ifPresent(b::skipOnClick);
+            actionList(a.get("finish_commands"), "animation.finish_commands").forEach(b::onFinish);
+            return Optional.of(b.build());
         }
 
         // ---- items -------------------------------------------------------------------------

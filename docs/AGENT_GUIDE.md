@@ -219,6 +219,7 @@ items:
 | `open_commands` / `close_commands` | actions | — | close actions only on a real close (not on switch) |
 | `open_sound` | text | — | `"minecraft:block.chest.open 1 1"` |
 | `pagination` | block | — | `slots`, `source`, `empty_item` |
+| `animation` | block | — | optional: `frames: {0: [13], 2: "12,14"}` tick → slots; `sound`, `finish_sound`, `placeholder`, `skip_on_click`, `finish_commands` (SYNTAX.md#animation) |
 | `items` | map | — | item key → item |
 
 ## Item keys
@@ -284,8 +285,7 @@ its values keep their colours (MiniMessage or legacy `&`).
 5. **Expecting `view_requirement` deny actions to run** — they never do (they would spam on render).
 6. **Opening/closing inventories yourself in a click handler** — use `ctx.run("[open] x")` or `ctx.session().close()`.
 7. **Modifying `session.inventory()` directly** — it is re-rendered; use state + `refresh()`.
-8. **Registering actions after loading menus** — namespaced unknown actions only warn and resolve
-   when run, but built-in typos (`[mesage]`) are errors. Register extensions *before* `loadDirectory`.
+8. **Registering actions after loading menus** — built-in typos (`[mesage]`) are errors. Register extensions *before* `loadDirectory`.
 9. **Blocking I/O in an `ItemSource` or placeholder** — they run on the main thread every render.
 10. **`[op]`** is disabled unless `allow-op-action: true` in `plugins/ClaudeLib/config.yml`.
 11. **Text that looks like a flag** — `[message] -all done` treats `-all` as a flag; write `\-all`.

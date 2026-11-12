@@ -39,6 +39,7 @@ public class ClaudeLibPlugin extends JavaPlugin {
     public void onDisable() {
         if (core != null) {
             core.menus().closeAll(CloseReason.DISABLE);
+            core.animations().shutdown();
             core.menus().commands().unregisterAll();
             core.displays().clear();
         }

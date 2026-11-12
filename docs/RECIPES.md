@@ -214,3 +214,27 @@ items:
     priority: 2
     display_name: "<dark_gray>VIP only"
 ```
+
+## Opening animation (slots appear one after another)
+
+Waiting slots show `placeholder` (or nothing) and cannot be clicked; a click skips to the end.
+
+```yaml
+menu_title: "<gold>Daily reward"
+rows: 3
+animation:
+  frames:
+    0: [10]
+    2: [11]
+    4: [12]
+    6: [13]
+  sound: "minecraft:block.note_block.hat 1 2"
+  finish_sound: "minecraft:entity.player.levelup 1 1"
+  placeholder: { material: BLACK_STAINED_GLASS_PANE, display_name: " " }
+items:
+  day:
+    material: CHEST
+    slots: [10-13]
+    display_name: "<yellow>Day reward"
+    click_commands: ["[console] reward {player}", "[close]"]
+```

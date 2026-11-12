@@ -55,6 +55,7 @@ public final class MenuSessionImpl implements MenuSession {
     private final MenuItemDefinition[] slotItems;
     private final PageEntry[] slotEntries;
     private BukkitTask updateTask;
+    private final AnimationEngine.Playback playback;
     private boolean closed;
     private boolean switching;
 
@@ -67,6 +68,7 @@ public final class MenuSessionImpl implements MenuSession {
         this.slotItems = new MenuItemDefinition[menu.size()];
         this.slotEntries = new PageEntry[menu.size()];
         this.candidates = buildCandidates(menu);
+        this.playback = core.animations().prepare(menu.animation(), menu.size()).orElse(null);
         menu.pagination().ifPresent(p -> {
             for (int i = 0; i < p.slots().size(); i++) {
                 paginationIndex.put(p.slots().get(i), i);
@@ -123,6 +125,31 @@ public final class MenuSessionImpl implements MenuSession {
         }
     }
 
+    /** Starts the opening animation (no-op for menus without {@code animation:}). */
+    void startAnimation() {
+        if (playback != null) {
+            core.animations().start(this);
+        }
+    }
+
+    /** @return animation progress, {@code null} when the menu has no animation */
+    AnimationEngine.Playback playback() {
+        return playback;
+    }
+
+    /** Called by {@link AnimationEngine} when slots appear. */
+    void reveal(List<Integer> slots) {
+        if (closed || inventory == null || slots.isEmpty()) {
+            return;
+        }
+        Ctx ctx = Ctx.of(core, this);
+        for (int slot : slots) {
+            if (slot >= 0 && slot < menu.size()) {
+                renderSlot(slot, ctx);
+            }
+        }
+    }
+
     void restore(HistoryEntry entry) {
         this.page = Math.max(1, entry.page());
         this.states.putAll(entry.states());
@@ -153,6 +180,9 @@ public final class MenuSessionImpl implements MenuSession {
         if (updateTask != null) {
             updateTask.cancel();
             updateTask = null;
+        }
+        if (playback != null) {
+            core.animations().stop(this);
         }
         return true;
     }
@@ -198,6 +228,14 @@ public final class MenuSessionImpl implements MenuSession {
         slotItems[slot] = null;
         slotEntries[slot] = null;
         ItemStack stack = null;
+        if (playback != null && playback.hidden(slot)) {
+            // Not shown yet: placeholder (or nothing), never clickable.
+            ItemStack placeholder = playback.animation().placeholder()
+                    .map(t -> safeRender(() -> core.renderer().render(t, ctx), "animation placeholder"))
+                    .orElse(null);
+            inventory.setItem(slot, placeholder);
+            return;
+        }
         Integer pIndex = paginationIndex.get(slot);
         boolean handled = false;
         if (pIndex != null) {
@@ -243,6 +281,9 @@ public final class MenuSessionImpl implements MenuSession {
         }
         Ctx ctx = Ctx.of(core, this);
         for (int slot = 0; slot < menu.size(); slot++) {
+            if (playback != null && playback.hidden(slot)) {
+                continue;
+            }
             boolean dynamic = false;
             if (slotEntries[slot] != null) {
                 dynamic = slotItems[slot] != null && slotItems[slot].update();
@@ -378,6 +419,18 @@ public final class MenuSessionImpl implements MenuSession {
                 // If the close event did not end the session (e.g. inventory already gone), end it now.
                 core.menus().endSession(this, CloseReason.PLAYER);
             });
+        }
+    }
+
+    @Override
+    public boolean isAnimating() {
+        return playback != null && !playback.finished() && !closed;
+    }
+
+    @Override
+    public void skipAnimation() {
+        if (isAnimating()) {
+            core.animations().skip(this);
         }
     }
 

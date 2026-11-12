@@ -38,6 +38,7 @@ class SchemaConsistencyTest {
     void paginationAndRequirementKeys() throws IOException {
         JsonObject defs = schema().getAsJsonObject("$defs");
         assertEquals(new TreeSet<>(MenuParser.PAGINATION_KEYS), props(defs.getAsJsonObject("pagination")));
+        assertEquals(new TreeSet<>(MenuParser.ANIMATION_KEYS), props(defs.getAsJsonObject("animation")));
         assertEquals(new TreeSet<>(MenuParser.REQUIREMENT_BLOCK_KEYS), props(defs.getAsJsonObject("requirementBlock")));
         assertEquals(new TreeSet<>(MenuParser.REQUIREMENT_ENTRY_KEYS), props(defs.getAsJsonObject("requirement")));
     }

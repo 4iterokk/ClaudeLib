@@ -3,6 +3,21 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 1.4
+
+### Added
+- **Menu animations** (optional `animation:` block): `frames` map ticks after opening to the slots
+  that appear on that tick; `sound`, `finish_sound`, `placeholder` item for waiting slots,
+  `skip_on_click` (default `true`) and `finish_commands`. Driven by the core `AnimationEngine`
+  (one shared timer, only while something animates). Waiting slots are never clickable.
+- API: `MenuAnimation` (+ builder), `MenuDefinition#animation()` / `#withAnimation(...)`,
+  `Menu.Builder#animation(...)`, `MenuSession#isAnimating()` / `#skipAnimation()`.
+
+### Compatibility
+- Menus without `animation:` behave exactly as before. The previous 18-argument
+  `MenuDefinition` constructor is kept; `MenuSession` gained only default methods.
+- A broken `animation:` block is reported and skipped; it never prevents the menu from loading.
+
 ## 1.3
 
 ### Added

@@ -12,6 +12,7 @@ import dev.claudelib.core.hook.VaultHook;
 import dev.claudelib.core.item.ItemRenderer;
 import dev.claudelib.core.item.ItemSourceRegistryImpl;
 import dev.claudelib.core.item.ProfileCache;
+import dev.claudelib.core.menu.AnimationEngine;
 import dev.claudelib.core.menu.ClickGuard;
 import dev.claudelib.core.menu.MenuServiceImpl;
 import dev.claudelib.core.parse.MenuParser;
@@ -44,6 +45,7 @@ public final class Core implements ClaudeLibApi {
     private final BuiltinRequirements.Cooldowns cooldowns = new BuiltinRequirements.Cooldowns();
     private final VaultHook vault = new VaultHook();
     private final Displays displays;
+    private final AnimationEngine animations;
 
     public Core(JavaPlugin plugin, CoreConfig config, Messages messages) {
         this.plugin = plugin;
@@ -56,6 +58,7 @@ public final class Core implements ClaudeLibApi {
         this.evaluator = new RequirementEvaluator(this);
         this.renderer = new ItemRenderer(text, new ProfileCache(plugin));
         this.parser = new MenuParser(actions, requirements, sources);
+        this.animations = new AnimationEngine(this);
         this.menus = new MenuServiceImpl(this);
         BuiltinActions.register(this);
         BuiltinRequirements.register(this);
@@ -117,6 +120,10 @@ public final class Core implements ClaudeLibApi {
 
     public Displays displays() {
         return displays;
+    }
+
+    public AnimationEngine animations() {
+        return animations;
     }
 
     public VaultHook vault() {

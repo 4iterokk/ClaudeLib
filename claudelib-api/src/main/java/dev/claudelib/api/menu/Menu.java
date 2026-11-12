@@ -70,6 +70,7 @@ public final class Menu {
         private final List<ClickAction> closeActions = new ArrayList<>();
         private String openSound;
         private PaginationSettings pagination;
+        private MenuAnimation animation;
         private final List<Object> items = new ArrayList<>();
 
         private Builder(Plugin owner, String id) {
@@ -179,6 +180,19 @@ public final class Menu {
             return this;
         }
 
+        /**
+         * Opening animation ({@code animation}); optional.
+         *
+         * <pre>{@code builder.animation(MenuAnimation.builder().frame(0, 13).frame(2, 12, 14).build()); }</pre>
+         *
+         * @param animation animation, or {@code null} for none
+         * @return this
+         */
+        public Builder animation(MenuAnimation animation) {
+            this.animation = animation;
+            return this;
+        }
+
         /** @param item item builder (built on {@link #build()}) @return this */
         public Builder item(MenuItem.Builder item) {
             items.add(Objects.requireNonNull(item, "item"));
@@ -249,6 +263,14 @@ public final class Menu {
                     }
                 }
             }
+            if (animation != null) {
+                for (int slot : animation.animatedSlots()) {
+                    if (slot >= realSize) {
+                        errors.add(error(file, "animation.frames",
+                                "Slot " + slot + " is outside the menu (size " + realSize + ")", null));
+                    }
+                }
+            }
             if (!errors.isEmpty()) {
                 throw new MenuParseException("Invalid menu " + file, errors);
             }
@@ -256,7 +278,7 @@ public final class Menu {
             return new MenuDefinition(menuId, owner, title, type, realSize, Optional.ofNullable(textFormat),
                     openCommands, register, args, Optional.ofNullable(argsUsageMessage), updateInterval,
                     Optional.ofNullable(openRequirement), openActions, closeActions, Optional.ofNullable(openSound),
-                    Optional.ofNullable(pagination), built, Optional.empty());
+                    Optional.ofNullable(pagination), built, Optional.empty(), Optional.ofNullable(animation));
         }
 
         private static ConfigError error(String file, String path, String message, String hint) {

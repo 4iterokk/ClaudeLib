@@ -36,6 +36,7 @@ import org.bukkit.plugin.Plugin;
  * @param pagination       {@code pagination}
  * @param items            items in declaration order
  * @param source           YAML file, if loaded from one
+ * @param animation        {@code animation}: optional opening animation (empty = everything shown at once)
  */
 public record MenuDefinition(
         MenuId id,
@@ -55,7 +56,8 @@ public record MenuDefinition(
         Optional<String> openSound,
         Optional<PaginationSettings> pagination,
         List<MenuItemDefinition> items,
-        Optional<Path> source) {
+        Optional<Path> source,
+        Optional<MenuAnimation> animation) {
 
     public MenuDefinition {
         Objects.requireNonNull(id, "id");
@@ -68,11 +70,43 @@ public record MenuDefinition(
         Objects.requireNonNull(openSound, "openSound");
         Objects.requireNonNull(pagination, "pagination");
         Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(animation, "animation");
         openCommands = List.copyOf(openCommands);
         args = List.copyOf(args);
         openActions = List.copyOf(openActions);
         closeActions = List.copyOf(closeActions);
         items = List.copyOf(items);
+    }
+
+    /**
+     * Constructor without animation (pre-1.4 signature, kept for compatibility).
+     *
+     * <pre>{@code new MenuDefinition(id, owner, title, type, size, ..., items, Optional.empty()); }</pre>
+     */
+    public MenuDefinition(MenuId id, Plugin owner, String title, InventoryType inventoryType, int size,
+                          Optional<TextFormat> textFormat, List<String> openCommands, boolean registerCommand,
+                          List<String> args, Optional<String> argsUsageMessage, int updateInterval,
+                          Optional<RequirementBlock> openRequirement, List<ClickAction> openActions,
+                          List<ClickAction> closeActions, Optional<String> openSound,
+                          Optional<PaginationSettings> pagination, List<MenuItemDefinition> items,
+                          Optional<Path> source) {
+        this(id, owner, title, inventoryType, size, textFormat, openCommands, registerCommand, args,
+                argsUsageMessage, updateInterval, openRequirement, openActions, closeActions, openSound, pagination,
+                items, source, Optional.empty());
+    }
+
+    /**
+     * Copy with another animation.
+     *
+     * <pre>{@code def = def.withAnimation(MenuAnimation.builder().frame(0, 4).build()); }</pre>
+     *
+     * @param animation animation, or {@code null} for none
+     * @return copy
+     */
+    public MenuDefinition withAnimation(MenuAnimation animation) {
+        return new MenuDefinition(id, owner, title, inventoryType, size, textFormat, openCommands, registerCommand,
+                args, argsUsageMessage, updateInterval, openRequirement, openActions, closeActions, openSound,
+                pagination, items, source, Optional.ofNullable(animation));
     }
 
     /**

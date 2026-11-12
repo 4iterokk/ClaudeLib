@@ -115,4 +115,24 @@ public interface MenuSession {
      * @return item key, empty for empty slots and pagination entries
      */
     Optional<String> itemKeyAt(int slot);
+
+    /**
+     * Whether the menu's opening animation ({@code animation:}) is still playing.
+     *
+     * <pre>{@code if (session.isAnimating()) session.skipAnimation(); }</pre>
+     *
+     * @return {@code true} while some animated slots are not shown yet
+     */
+    default boolean isAnimating() {
+        return false;
+    }
+
+    /**
+     * Shows all remaining animated slots at once and ends the animation (runs {@code finish_commands}).
+     * Does nothing when no animation is playing.
+     *
+     * <pre>{@code session.skipAnimation(); }</pre>
+     */
+    default void skipAnimation() {
+    }
 }

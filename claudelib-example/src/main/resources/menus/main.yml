@@ -4,6 +4,15 @@ rows: 3
 open_command: [examplemenu, em]
 open_sound: "minecraft:block.chest.open 1 1"
 
+# Optional opening animation: tick after opening -> slots that appear (others show at once).
+animation:
+  frames:
+    0: [4]
+    3: [11, 15]
+    6: [13]
+  sound: "minecraft:block.note_block.hat 0.6 1.6"
+  finish_sound: "minecraft:block.note_block.chime 0.6 1.2"
+
 items:
   filler:
     material: GRAY_STAINED_GLASS_PANE

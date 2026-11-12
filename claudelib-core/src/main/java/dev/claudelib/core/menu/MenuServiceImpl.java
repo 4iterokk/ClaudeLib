@@ -411,6 +411,7 @@ public final class MenuServiceImpl implements MenuService {
                 .ifPresent(s -> player.playSound(s, net.kyori.adventure.sound.Sound.Emitter.self()));
         core.actions().runAll(menu.openActions(), Ctx.of(core, session));
         session.startUpdates();
+        session.startAnimation();
         return OpenResult.OPENED;
     }
 
