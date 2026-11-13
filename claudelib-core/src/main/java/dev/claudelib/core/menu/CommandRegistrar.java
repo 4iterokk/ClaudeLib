@@ -55,7 +55,21 @@ public final class CommandRegistrar {
         CommandMap map = Bukkit.getCommandMap();
         Map<String, Command> known = map.getKnownCommands();
         for (MenuCommand cmd : list) {
-            known.entrySet().removeIf(e -> e.getValue() == cmd);
+            // Some forks (e.g. Leaf) return a map whose iterators don't support remove(),
+            // so collect the keys first and remove them via Map#remove.
+            List<String> keys = new ArrayList<>();
+            for (Map.Entry<String, Command> e : known.entrySet()) {
+                if (e.getValue() == cmd) {
+                    keys.add(e.getKey());
+                }
+            }
+            for (String key : keys) {
+                try {
+                    known.remove(key, cmd);
+                } catch (UnsupportedOperationException ex) {
+                    core.plugin().getLogger().fine("Could not remove command /" + key + ": " + ex);
+                }
+            }
             cmd.unregister(map);
         }
         scheduleSync();
