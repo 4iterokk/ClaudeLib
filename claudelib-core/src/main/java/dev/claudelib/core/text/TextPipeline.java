@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 
@@ -35,12 +34,8 @@ public final class TextPipeline {
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z0-9_.-]+(?::[^{}\\s]+)?)}");
     private static final Pattern PAPI = Pattern.compile("%[^%\\s]+%");
-    private static final Pattern MM_TAG = Pattern.compile("<[a-zA-Z#/!?][^<>]*>");
-    private static final Pattern LEGACY_CODE = Pattern.compile("[&§]([0-9a-fk-orA-FK-OR]|#[0-9a-fA-F]{6})");
 
-    public static final MiniMessage MM = MiniMessage.miniMessage();
-    public static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexColors().build();
+    public static final MiniMessage MM = Colors.MM;
 
     private final PlaceholderRegistryImpl providers;
     private final PapiBridge papi;
@@ -61,10 +56,15 @@ public final class TextPipeline {
         if (out.indexOf('{') >= 0) {
             out = replaceBuiltinsAndCustom(out, ctx, escape);
         }
-        if (out.indexOf('%') >= 0 && papi.available()) {
-            out = replacePapi(out, ctx.player(), escape);
+        return resolvePapi(out, ctx.player(), escape);
+    }
+
+    /** Resolves only PlaceholderAPI placeholders (no-op without PAPI). */
+    public String resolvePapi(String text, Player player, Escape escape) {
+        if (text.indexOf('%') >= 0 && papi.available()) {
+            return replacePapi(text, player, escape);
         }
-        return out;
+        return text;
     }
 
     private String replaceBuiltinsAndCustom(String text, ViewContext ctx, Escape escape) {
@@ -94,10 +94,8 @@ public final class TextPipeline {
             if (value == null || value.equals(raw)) {
                 rep = raw;
             } else if (escape == Escape.MINIMESSAGE) {
-                // PAPI values often carry legacy colours; convert them, which also escapes '<'.
-                rep = LEGACY_CODE.matcher(value).find()
-                        ? MM.serialize(LEGACY.deserialize(value.replace('§', '&')))
-                        : MM.escapeTags(value);
+                // PAPI values often carry legacy colours: keep them, but '<' stays literal.
+                rep = Colors.legacyToMiniMessage(value);
             } else {
                 rep = escapeValue(value, escape, false);
             }
@@ -169,15 +167,9 @@ public final class TextPipeline {
         }).orElse(null);
     }
 
-    /**
-     * Trusted formatted text as MiniMessage source: text with MiniMessage tags is kept, text with only
-     * legacy {@code &}/{@code §} codes is converted, plain text is kept.
-     */
+    /** Trusted formatted text as MiniMessage source: MiniMessage is kept, legacy/hex codes are converted. */
     static String trustedText(String value) {
-        if (MM_TAG.matcher(value).find() || !LEGACY_CODE.matcher(value).find()) {
-            return value;
-        }
-        return MM.serialize(LEGACY.deserialize(value.replace('§', '&')));
+        return Colors.toMiniMessage(value);
     }
 
     private static String escapeValue(String value, Escape escape, boolean trusted) {
@@ -199,27 +191,22 @@ public final class TextPipeline {
 
     // ---- parsing ---------------------------------------------------------------------------
 
-    /** Whether text should be parsed as MiniMessage under {@code format}. */
-    public static boolean isMiniMessage(String text, TextFormat format) {
+    /**
+     * Converts a template to MiniMessage source before resolution: {@code AUTO} converts legacy/hex codes and
+     * keeps MiniMessage (mixed), {@code MINIMESSAGE} keeps the text, {@code LEGACY} makes {@code <} literal.
+     */
+    public static String toSource(String template, TextFormat format) {
         return switch (format) {
-            case MINIMESSAGE -> true;
-            case LEGACY -> false;
-            case AUTO -> MM_TAG.matcher(text).find();
+            case MINIMESSAGE -> template;
+            case LEGACY -> Colors.legacyToMiniMessage(template);
+            case AUTO -> Colors.toMiniMessage(template);
         };
-    }
-
-    /** Converts the template to MiniMessage source (legacy → MiniMessage) before resolution. */
-    private static String toMiniMessageSource(String template, TextFormat format) {
-        if (isMiniMessage(template, format)) {
-            return template;
-        }
-        return MM.serialize(LEGACY.deserialize(template.replace('§', '&')));
     }
 
     /** Full pipeline for chat/actionbar/title text. */
     public Component parse(String template, ViewContext ctx, TextFormat format) {
-        String source = toMiniMessageSource(template, format);
-        return MM.deserialize(resolve(source, ctx, Escape.MINIMESSAGE));
+        String source = toSource(template, format);
+        return Colors.parseMiniMessage(resolve(source, ctx, Escape.MINIMESSAGE));
     }
 
     /** Item name/lore line: italics disabled unless explicitly set. */
@@ -231,9 +218,9 @@ public final class TextPipeline {
     public List<Component> parseLore(List<String> lines, ViewContext ctx, TextFormat format) {
         List<Component> out = new ArrayList<>(lines.size());
         for (String line : lines) {
-            String resolved = resolve(toMiniMessageSource(line, format), ctx, Escape.MINIMESSAGE);
+            String resolved = resolve(toSource(line, format), ctx, Escape.MINIMESSAGE);
             for (String part : resolved.split("\n", -1)) {
-                out.add(MM.deserialize(part).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+                out.add(Colors.parseMiniMessage(part).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
             }
         }
         return out;
@@ -241,7 +228,7 @@ public final class TextPipeline {
 
     /** Static parse without placeholders (messages.yml, console output). */
     public static Component parseStatic(String text, UnaryOperator<String> replacer) {
-        return MM.deserialize(replacer.apply(text));
+        return Colors.parseMiniMessage(Colors.toMiniMessage(replacer.apply(text)));
     }
 
     public static String plain(Component c) {

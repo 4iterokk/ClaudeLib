@@ -15,7 +15,6 @@ requirements, pagination, live updates, `[back]` history, open commands and **an
 ## Add the dependency
 
 Publish the API locally once (in the ClaudeLib checkout): `./gradlew :claudelib-api:publishToMavenLocal`.
-
 ```kotlin
 // build.gradle.kts
 repositories {
@@ -32,14 +31,13 @@ dependencies {
 # plugin.yml (classic plugin.yml, not paper-plugin.yml)
 depend: [ClaudeLib]
 ```
-
 Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
 
 ## Mental model
 
 | Thing | Where | Notes |
 |---|---|---|
-| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()` |
+| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()` |
 | `MenuId` | `plugin:id` | `MenuId.of(this, "kits")` → `yourplugin:kits` (plugin name lower-cased) |
 | `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
 | `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
@@ -70,11 +68,8 @@ menu_title: "<gold>Main menu"
 rows: 3
 open_command: [mainmenu]
 items:
-  filler:
-    material: GRAY_STAINED_GLASS_PANE
-    slots: [0-26]
-    hide_tooltip: true
-    priority: 100          # lower number = higher priority; filler loses everywhere
+  filler:                  # lower priority number wins; filler (100) loses everywhere
+    { material: GRAY_STAINED_GLASS_PANE, slots: [0-26], hide_tooltip: true, priority: 100 }
   close: { material: BARRIER, slot: 22, display_name: "<red>Close", click_commands: ["[close]"] }
 ```
 
@@ -91,7 +86,6 @@ public static final class Keys {
     }
 }
 ```
-
 <!-- snippet:open-with-context -->
 ```java
 ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
@@ -153,14 +147,13 @@ api.placeholders().register(this, "coins",
         (ctx, key) -> String.valueOf(coins.getOrDefault(ctx.player().getUniqueId(), 0)));
 ```
 
-`ctx.argument()` is the text after `]` with placeholders resolved. Throw
-`RequirementConfigException` from a factory for bad YAML; it becomes a load error with file and line.
+`ctx.argument()` is the text after `]` with placeholders resolved. Throw `RequirementConfigException`
+from a factory for bad YAML (becomes a load error with file and line).
 For flags (`-amount:5 -silent`) register an `ActionType` (see `docs/ACTIONS.md`) and read `ctx.args()`.
 
 ## Recipe 6 — run actions outside menus
 
 `ActionScript coinReward = api.actions().compile(this, lines)` once (problems in `errors()`), then:
-
 <!-- snippet:action-script-run -->
 ```java
 coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
@@ -196,11 +189,18 @@ items:
   entry:
     material: source          # template applied to every entry (name/lore/actions)
     display_name: "<aqua>{item:name}"
-  next_page:
-    material: ARROW
-    slot: 53
-    view_requirement: { requirements: { n: { type: has next page } } }
-    click_commands: ["[page] next"]
+  next_page: { material: ARROW, slot: 53, click_commands: ["[page] next"],
+               view_requirement: { requirements: { n: { type: has next page } } } }
+```
+
+## Recipe 7 — colours anywhere
+All formats mix freely (a legacy colour ends earlier `&l`/`&o`, not MiniMessage tags). Also `colorizeItem`/`colorizeLore` (no italics), `toMiniMessage`, `strip`; never colorize raw player input.
+<!-- snippet:colors -->
+```java
+Colorizer colors = ClaudeLib.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
+player.sendMessage(colors.colorize("&#0098FFYou have <bold>" + coins.get(player.getUniqueId()) + "</bold> &6coins"));
+player.sendMessage(colors.colorize(player, "&7Balance: &a%vault_eco_balance%"));   // + PlaceholderAPI
+String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");   // "§x§0§0§9§8§f§fCoins"
 ```
 
 ## Menu keys
@@ -211,7 +211,7 @@ items:
 | `menu_title` | text | **required** | placeholders allowed; title changes trigger a reopen |
 | `size` / `rows` | int | 27 / 3 | mutually exclusive; size 9..54 multiple of 9 |
 | `inventory_type` | enum | `CHEST` | `CHEST HOPPER DISPENSER DROPPER BARREL SHULKER_BOX` |
-| `text_format` | enum | config (`auto`) | `auto` = MiniMessage if text has `<tag>`, else legacy `&` |
+| `text_format` | enum | config (`auto`) | `auto` = MiniMessage + legacy/hex codes mixed; `minimessage`; `legacy` (`<` literal) |
 | `open_command` | string/list | — | registered dynamically; `register_command: false` to skip |
 | `args` / `args_usage_message` | list / text | — | `/cmd <a> <b>` → `{arg:a}`; last arg takes the rest |
 | `update_interval` | ticks | 0 | items with `update: true` re-render |
@@ -271,7 +271,7 @@ Modifiers: `<delay=20>`/`<delay=2s>`, `<chance=0-100>`. Full table: `docs/ACTION
 
 `{player}` `{player_uuid}` `{player_displayname}` `{player_world}` `{menu_id}` `{page}` `{max_page}`
 `{arg:name}` `{state:key}` `{ctx:key}` `{item:field}` `{yourplugin:key}` and PlaceholderAPI `%...%`.
-Order: built-in → custom → PAPI → MiniMessage/legacy parsing. Player-controlled values are escaped
+Order: built-in → custom → PAPI → colour parsing. Player-controlled values are escaped
 (no tag injection; `;`, newlines and leading `/` stripped in command actions). For plugin-controlled
 formatted text (kit names from config) register `PlaceholderProvider.trusted((ctx, key) -> ...)`:
 its values keep their colours (MiniMessage or legacy `&`).

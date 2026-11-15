@@ -18,6 +18,7 @@ import dev.claudelib.api.menu.MenuItem;
 import dev.claudelib.api.menu.MenuService;
 import dev.claudelib.api.menu.PaginationSettings;
 import dev.claudelib.api.requirement.RequirementFactory;
+import dev.claudelib.api.text.Colorizer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -197,7 +198,13 @@ public final class ExamplePlugin extends JavaPlugin {
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("coins")) {
             coins.merge(player.getUniqueId(), 25, Integer::sum);
-            player.sendMessage("You now have " + coins.get(player.getUniqueId()) + " coins.");
+            // @snippet:colors
+            Colorizer colors = ClaudeLib.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
+            player.sendMessage(colors.colorize("&#0098FFYou have <bold>" + coins.get(player.getUniqueId()) + "</bold> &6coins"));
+            player.sendMessage(colors.colorize(player, "&7Balance: &a%vault_eco_balance%"));   // + PlaceholderAPI
+            String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");   // "§x§0§0§9§8§f§fCoins"
+            // @end
+            getLogger().fine(scoreboardTitle);
             // @snippet:action-script-run
             coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
             // one-off lines:

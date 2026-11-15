@@ -19,6 +19,8 @@ import dev.claudelib.core.parse.MenuParser;
 import dev.claudelib.core.requirement.BuiltinRequirements;
 import dev.claudelib.core.requirement.RequirementEvaluator;
 import dev.claudelib.core.requirement.RequirementRegistryImpl;
+import dev.claudelib.core.text.ColorizerImpl;
+import dev.claudelib.core.text.Colors;
 import dev.claudelib.core.text.PapiBridge;
 import dev.claudelib.core.text.PlaceholderRegistryImpl;
 import dev.claudelib.core.text.TextPipeline;
@@ -34,6 +36,7 @@ public final class Core implements ClaudeLibApi {
     private final PlaceholderRegistryImpl placeholders = new PlaceholderRegistryImpl();
     private final PapiBridge papi = new PapiBridge();
     private final TextPipeline text;
+    private final ColorizerImpl colors;
     private final ActionRegistryImpl actions;
     private final RequirementRegistryImpl requirements;
     private final RequirementEvaluator evaluator;
@@ -52,6 +55,7 @@ public final class Core implements ClaudeLibApi {
         this.config = config;
         this.messages = messages;
         this.text = new TextPipeline(placeholders, papi);
+        this.colors = new ColorizerImpl(text);
         this.actions = new ActionRegistryImpl(this);
         this.displays = new Displays(plugin);
         this.requirements = new RequirementRegistryImpl(this);
@@ -76,6 +80,7 @@ public final class Core implements ClaudeLibApi {
     public void reloadConfig(CoreConfig config, Messages messages) {
         this.config = config;
         this.messages = messages;
+        Colors.clearCaches();
     }
 
     public JavaPlugin plugin() {
@@ -163,5 +168,10 @@ public final class Core implements ClaudeLibApi {
     @Override
     public ItemSourceRegistry items() {
         return sources;
+    }
+
+    @Override
+    public ColorizerImpl colors() {
+        return colors;
     }
 }

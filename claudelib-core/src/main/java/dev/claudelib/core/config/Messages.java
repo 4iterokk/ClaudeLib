@@ -10,11 +10,12 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import dev.claudelib.core.text.Colors;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
-/** {@code messages.yml} (MiniMessage). Values are inserted with {@code <name>} placeholders, unparsed. */
+/** {@code messages.yml} (MiniMessage, legacy {@code &} and hex codes). Values are inserted with {@code <name>} placeholders, unparsed. */
 public final class Messages {
 
     private final YamlConfiguration config;
@@ -44,11 +45,11 @@ public final class Messages {
         String raw = config.getString(key, "<red>Missing message: " + key);
         String prefix = config.getString("prefix", "");
         List<TagResolver> resolvers = new ArrayList<>();
-        resolvers.add(Placeholder.parsed("prefix", prefix));
+        resolvers.add(Placeholder.parsed("prefix", Colors.toMiniMessage(prefix)));
         for (int i = 0; i + 1 < placeholders.length; i += 2) {
             resolvers.add(Placeholder.unparsed(placeholders[i], placeholders[i + 1]));
         }
-        return MiniMessage.miniMessage().deserialize(raw, TagResolver.resolver(resolvers));
+        return MiniMessage.miniMessage().deserialize(Colors.toMiniMessage(raw), TagResolver.resolver(resolvers));
     }
 
     public void send(CommandSender sender, String key, String... placeholders) {

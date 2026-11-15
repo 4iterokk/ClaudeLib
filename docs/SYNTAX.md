@@ -161,8 +161,22 @@ A single string is accepted where a list is expected.
 
 ## Text
 
-- `text_format: auto` (default) parses MiniMessage when the text contains a `<tag>`, otherwise
-  legacy `&` codes (`&a`, `&l`, `&#RRGGBB`). `minimessage` / `legacy` force a format.
+All text (titles, names, lore, messages, `messages.yml`) supports these colour formats:
+
+| Format | Example |
+|---|---|
+| MiniMessage | `<red>`, `<bold>`, `<gradient:#ff5555:#ffaa00>`, `<rainbow>`, `<#0098FF>` |
+| Legacy codes (`&` or `§`) | `&a`, `&l`, `&o`, `&r`, `§c` |
+| Hex | `&#0098FF`, `§#0098FF` |
+| Bukkit hex | `§x§0§0§9§8§F§F`, `&x&0&0&9&8&F&F` |
+
+- `text_format: auto` (default) accepts **all formats mixed** in one string:
+  `"&#0098FFBlue &lbold <gradient:red:gold>gradient</gradient>"`. A legacy colour ends the legacy
+  decorations before it (like vanilla) but never closes MiniMessage tags.
+- `text_format: minimessage` — MiniMessage only (`&a` stays literal).
+  `text_format: legacy` — legacy/hex codes only (`<` stays literal).
+- Parsed text is cached, so static and `update: true` items cost almost nothing to re-render.
+  Plugins can use the same parser via `ClaudeLib.api().colors()` (see AGENT_GUIDE.md, recipe 7).
 - Names and lore are not italic unless the text says so.
 
 ## Placeholders
@@ -182,8 +196,8 @@ A single string is accepted where a list is expected.
 Resolution order: built-in → custom providers → PlaceholderAPI → text parsing. Values of `{player}`,
 `{arg:*}`, `{state:*}`, `{ctx:*}` and custom providers are escaped before MiniMessage parsing, so a
 player cannot inject tags, unless the provider is registered with `PlaceholderProvider.trusted(...)`
-(plugin-controlled formatted text such as kit names; legacy `&` codes in it are converted).
-PlaceholderAPI values with legacy colours are converted. In command actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`.
+(plugin-controlled formatted text such as kit names; legacy/hex codes in it are converted).
+PlaceholderAPI values keep their legacy/hex colours (but cannot inject MiniMessage tags). In command actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`.
 Unknown placeholders are left as written.
 
 ## Pagination

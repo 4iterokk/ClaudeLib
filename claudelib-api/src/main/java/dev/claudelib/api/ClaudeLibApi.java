@@ -5,6 +5,7 @@ import dev.claudelib.api.item.ItemSourceRegistry;
 import dev.claudelib.api.menu.MenuService;
 import dev.claudelib.api.placeholder.PlaceholderRegistry;
 import dev.claudelib.api.requirement.RequirementRegistry;
+import dev.claudelib.api.text.Colorizer;
 
 /**
  * Root of the ClaudeLib API. Obtain it with {@link ClaudeLib#api()}.
@@ -30,4 +31,14 @@ public interface ClaudeLibApi {
 
     /** @return pagination item source registry */
     ItemSourceRegistry items();
+
+    /**
+     * Colour parsing for any text: MiniMessage, {@code &a}, {@code &#0098FF}, {@code §x§0§0§9§8§F§F},
+     * {@code &x&0&0&9&8&F&F} and {@code <#0098FF>}, mixed freely.
+     *
+     * <pre>{@code player.sendMessage(ClaudeLib.api().colors().colorize("&#0098FFHello <bold>world")); }</pre>
+     *
+     * @return the colorizer
+     */
+    Colorizer colors();
 }

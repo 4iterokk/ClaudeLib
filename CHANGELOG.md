@@ -3,6 +3,23 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 1.5
+
+### Added
+- **Colorizer API** `ClaudeLib.api().colors()`: `colorize` (optionally with PlaceholderAPI for a player),
+  `colorizeItem` / `colorizeLore` (no italics), `toMiniMessage`, `legacy` (`§x` hex output), `strip`.
+- All formats mixed in one string everywhere (menus, actions, `messages.yml`): MiniMessage, `&a`/`§a`,
+  `&#0098FF`/`§#0098FF`, `§x§0§0§9§8§F§F`, `&x&0&0&9&8&F&F`, `<#0098FF>`.
+- Single-pass legacy → MiniMessage converter (no regex, no serializer round-trip) and bounded caches
+  for converted and parsed text; cleared on `/claudelib reload`.
+
+### Changed
+- `text_format: auto` no longer switches to "MiniMessage only" when a string contains a `<tag>`:
+  legacy codes are converted in mixed text too. `legacy` still treats `<` literally.
+
+### Compatibility
+- `ClaudeLibApi` gained `colors()` (implemented by ClaudeLib; consumers do not implement this interface).
+
 ## 1.4
 
 ### Added
