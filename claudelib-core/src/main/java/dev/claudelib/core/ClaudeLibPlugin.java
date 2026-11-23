@@ -6,6 +6,7 @@ import dev.claudelib.core.action.BuiltinActions;
 import dev.claudelib.core.command.ClaudeLibCommand;
 import dev.claudelib.core.config.CoreConfig;
 import dev.claudelib.core.config.Messages;
+import dev.claudelib.core.listener.HologramListener;
 import dev.claudelib.core.listener.MenuListener;
 import dev.claudelib.core.listener.SafetyListener;
 import java.util.Objects;
@@ -27,6 +28,7 @@ public class ClaudeLibPlugin extends JavaPlugin {
         Bukkit.getServicesManager().register(ClaudeLibApi.class, core, this, ServicePriority.Normal);
         Bukkit.getPluginManager().registerEvents(new MenuListener(core), this);
         Bukkit.getPluginManager().registerEvents(new SafetyListener(core), this);
+        Bukkit.getPluginManager().registerEvents(new HologramListener(core.holograms()), this);
         Bukkit.getMessenger().registerOutgoingPluginChannel(this, BuiltinActions.BUNGEE_CHANNEL);
 
         ClaudeLibCommand command = new ClaudeLibCommand(core);
@@ -40,6 +42,7 @@ public class ClaudeLibPlugin extends JavaPlugin {
         if (core != null) {
             core.menus().closeAll(CloseReason.DISABLE);
             core.animations().shutdown();
+            core.holograms().shutdown();
             core.menus().commands().unregisterAll();
             core.displays().clear();
         }

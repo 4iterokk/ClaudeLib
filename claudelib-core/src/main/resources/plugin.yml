@@ -4,7 +4,7 @@ main: dev.claudelib.core.ClaudeLibPlugin
 api-version: '1.21.4'
 description: Standard YAML + Java menus (GUIs) for Paper plugins.
 website: https://github.com/4iterokk/ClaudeLib
-softdepend: [PlaceholderAPI, Vault]
+softdepend: [PlaceholderAPI, Vault, packetevents]
 load: STARTUP
 
 commands:

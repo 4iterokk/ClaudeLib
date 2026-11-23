@@ -1,0 +1,294 @@
+package dev.claudelib.core.hologram;
+
+import dev.claudelib.api.action.ActionScript;
+import dev.claudelib.api.hologram.Hologram;
+import dev.claudelib.api.hologram.HologramClickHandler;
+import dev.claudelib.api.hologram.HologramDefinition;
+import dev.claudelib.api.hologram.HologramLine;
+import dev.claudelib.api.hologram.HologramSettings;
+import dev.claudelib.api.hologram.HologramType;
+import dev.claudelib.core.text.Colors;
+import dev.claudelib.core.text.TextPipeline;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+
+/** Shared state and logic of all hologram backends. Main thread only. */
+public abstract class BaseHologram implements Hologram {
+
+    protected final HologramServiceImpl service;
+    private final Plugin owner;
+    private final String id;
+    private final HologramType type;
+    protected final HologramSettings settings;
+    protected Location location;
+    protected List<HologramLine> lines;
+    private final Optional<HologramClickHandler> onClick;
+    private final ActionScript script;
+    private final Set<UUID> shown = new HashSet<>();
+    private final Set<UUID> hidden = new HashSet<>();
+    private boolean alive = true;
+
+    protected BaseHologram(HologramServiceImpl service, HologramDefinition def, ActionScript script) {
+        this.service = service;
+        this.owner = def.owner();
+        this.id = def.id();
+        this.type = def.type();
+        this.settings = def.settings();
+        this.location = def.location();
+        this.lines = new ArrayList<>(def.lines());
+        this.onClick = def.onClick();
+        this.script = script;
+    }
+
+    // ---- backend hooks ---------------------------------------------------------------------
+
+    /** Creates everything for the current lines/location. */
+    protected abstract void spawn();
+
+    /** Removes everything. */
+    protected abstract void despawn();
+
+    /** Line {@code index} changed but the line structure (count and kinds) did not. */
+    protected abstract void updateLine(int index);
+
+    /** Visibility of {@code player} may have changed. */
+    protected abstract void applyVisibility(Player player);
+
+    /** Called every tick by the service. */
+    protected void tick(int now) {
+        if (settings.updateInterval() > 0 && now % settings.updateInterval() == 0) {
+            refresh();
+        }
+    }
+
+    /** A player joined the server. */
+    protected void onJoin(Player player) {
+    }
+
+    /** A player left, changed world or respawned: client-side state is gone. */
+    protected void forget(Player player) {
+    }
+
+    // ---- layout ----------------------------------------------------------------------------
+
+    /** Size multiplier of the backend (1 for armor stands). */
+    protected float scale() {
+        return settings.scale();
+    }
+
+    /** Vertical space line {@code i} takes. */
+    protected double height(int i) {
+        double h = lines.get(i) instanceof HologramLine.Item ? settings.itemLineHeight() : settings.lineSpacing();
+        return h * scale();
+    }
+
+    /** Y offsets (negative, relative to {@link #location}) of the bottom of every line. */
+    protected double[] bottoms() {
+        double[] out = new double[lines.size()];
+        double y = 0;
+        for (int i = 0; i < out.length; i++) {
+            y -= height(i);
+            out[i] = y;
+        }
+        return out;
+    }
+
+    // ---- text ------------------------------------------------------------------------------
+
+    /** Whether a text needs per-viewer or time-based resolution. */
+    protected static boolean dynamic(String raw) {
+        return raw.indexOf('%') >= 0 || raw.indexOf('{') >= 0;
+    }
+
+    /** Renders a text line; {@code viewer == null} = global (PlaceholderAPI without a player). */
+    protected Component render(String raw, Player viewer) {
+        if (raw.isEmpty()) {
+            return Component.empty();
+        }
+        String source = TextPipeline.toSource(raw, settings.textFormat());
+        if (viewer != null && source.indexOf('{') >= 0) {
+            source = source.replace("{player}", Colors.MM.escapeTags(viewer.getName()))
+                    .replace("{player_uuid}", viewer.getUniqueId().toString())
+                    .replace("{player_displayname}", Colors.MM.serialize(viewer.displayName()));
+        }
+        source = service.core().text().resolvePapi(source, viewer, TextPipeline.Escape.MINIMESSAGE);
+        return Colors.parseMiniMessage(source);
+    }
+
+    // ---- clicks ----------------------------------------------------------------------------
+
+    Optional<HologramClickHandler> clickHandler() {
+        return onClick;
+    }
+
+    ActionScript script() {
+        return script;
+    }
+
+    protected boolean clickable() {
+        return onClick.isPresent() || script != null;
+    }
+
+    // ---- Hologram --------------------------------------------------------------------------
+
+    @Override
+    public String id() {
+        return id;
+    }
+
+    @Override
+    public Plugin owner() {
+        return owner;
+    }
+
+    @Override
+    public HologramType type() {
+        return type;
+    }
+
+    @Override
+    public HologramSettings settings() {
+        return settings;
+    }
+
+    @Override
+    public Location location() {
+        return location.clone();
+    }
+
+    @Override
+    public List<HologramLine> lines() {
+        return List.copyOf(lines);
+    }
+
+    @Override
+    public void setLines(List<HologramLine> newLines) {
+        List<HologramLine> copy = List.copyOf(newLines);
+        if (!alive) {
+            lines = new ArrayList<>(copy);
+            return;
+        }
+        boolean sameStructure = copy.size() == lines.size();
+        for (int i = 0; sameStructure && i < copy.size(); i++) {
+            sameStructure = copy.get(i).getClass() == lines.get(i).getClass();
+        }
+        List<HologramLine> old = lines;
+        lines = new ArrayList<>(copy);
+        if (sameStructure) {
+            for (int i = 0; i < copy.size(); i++) {
+                if (!copy.get(i).equals(old.get(i))) {
+                    updateLine(i);
+                }
+            }
+        } else {
+            despawn();
+            spawn();
+        }
+    }
+
+    @Override
+    public void setLine(int index, HologramLine line) {
+        Objects.requireNonNull(line, "line");
+        List<HologramLine> copy = new ArrayList<>(lines);
+        copy.set(index, line);
+        setLines(copy);
+    }
+
+    @Override
+    public void addLine(HologramLine line) {
+        List<HologramLine> copy = new ArrayList<>(lines);
+        copy.add(Objects.requireNonNull(line, "line"));
+        setLines(copy);
+    }
+
+    @Override
+    public void removeLine(int index) {
+        List<HologramLine> copy = new ArrayList<>(lines);
+        copy.remove(index);
+        setLines(copy);
+    }
+
+    @Override
+    public void teleport(Location target) {
+        if (target == null || target.getWorld() == null) {
+            throw new IllegalArgumentException("Location needs a world");
+        }
+        location = target.clone();
+        if (alive) {
+            despawn();
+            spawn();
+        }
+    }
+
+    @Override
+    public void refresh() {
+        if (!alive) {
+            return;
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i) instanceof HologramLine.Text t && dynamic(t.text())) {
+                updateLine(i);
+            }
+        }
+    }
+
+    @Override
+    public void show(Player player) {
+        hidden.remove(player.getUniqueId());
+        if (!settings.visibleByDefault()) {
+            shown.add(player.getUniqueId());
+        }
+        if (alive) {
+            applyVisibility(player);
+        }
+    }
+
+    @Override
+    public void hide(Player player) {
+        shown.remove(player.getUniqueId());
+        if (settings.visibleByDefault()) {
+            hidden.add(player.getUniqueId());
+        }
+        if (alive) {
+            applyVisibility(player);
+        }
+    }
+
+    @Override
+    public boolean canSee(Player player) {
+        UUID uuid = player.getUniqueId();
+        return settings.visibleByDefault() ? !hidden.contains(uuid) : shown.contains(uuid);
+    }
+
+    @Override
+    public boolean isSpawned() {
+        return alive;
+    }
+
+    @Override
+    public void delete() {
+        service.remove(this);
+    }
+
+    /** Called by the service when the hologram is removed. */
+    void kill() {
+        if (alive) {
+            alive = false;
+            despawn();
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "Hologram[" + owner.getName() + ":" + id + ", " + type + ", " + lines.size() + " lines]";
+    }
+}

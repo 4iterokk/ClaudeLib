@@ -12,12 +12,13 @@
 - [Actions](docs/ACTIONS.md): `[type] args -flag:value` lines, modifiers, flags, escaping, custom `ActionType`s, running actions outside menus (`ActionScript`).
 - [Requirements](docs/REQUIREMENTS.md): built-in requirement types and their keys.
 - [Recipes](docs/RECIPES.md): confirm dialogs, paginated lists, tabs, shops, live items.
+- [Holograms](docs/HOLOGRAMS.md): `ClaudeLib.api().holograms()` with ARMOR_STAND, DISPLAY and PACKET (packetevents) backends, clicks, per-viewer text.
 
 ## Machine-readable
 
 - [schema/menu.schema.json](schema/menu.schema.json): JSON Schema (draft 2020-12) for menu files.
 - `/claudelib validate <plugin:menu|file>`: errors with file, line, YAML path and hints.
-- `/claudelib dump-registry`: writes plugins/ClaudeLib/registry.json with every registered action, requirement, placeholder, item source and menu.
+- `/claudelib dump-registry`: writes plugins/ClaudeLib/registry.json with every registered action, requirement, placeholder, item source, menu and hologram.
 
 ## Code
 

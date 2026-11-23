@@ -8,6 +8,7 @@ import dev.claudelib.core.action.BuiltinActions;
 import dev.claudelib.core.action.Displays;
 import dev.claudelib.core.config.CoreConfig;
 import dev.claudelib.core.config.Messages;
+import dev.claudelib.core.hologram.HologramServiceImpl;
 import dev.claudelib.core.hook.VaultHook;
 import dev.claudelib.core.item.ItemRenderer;
 import dev.claudelib.core.item.ItemSourceRegistryImpl;
@@ -49,6 +50,7 @@ public final class Core implements ClaudeLibApi {
     private final VaultHook vault = new VaultHook();
     private final Displays displays;
     private final AnimationEngine animations;
+    private final HologramServiceImpl holograms;
 
     public Core(JavaPlugin plugin, CoreConfig config, Messages messages) {
         this.plugin = plugin;
@@ -64,6 +66,7 @@ public final class Core implements ClaudeLibApi {
         this.parser = new MenuParser(actions, requirements, sources);
         this.animations = new AnimationEngine(this);
         this.menus = new MenuServiceImpl(this);
+        this.holograms = new HologramServiceImpl(this);
         BuiltinActions.register(this);
         BuiltinRequirements.register(this);
     }
@@ -75,6 +78,7 @@ public final class Core implements ClaudeLibApi {
         requirements.raw().removeAll(owner);
         placeholders.raw().removeAll(owner);
         sources.raw().removeAll(owner);
+        holograms.removeAll(owner);
     }
 
     public void reloadConfig(CoreConfig config, Messages messages) {
@@ -173,5 +177,10 @@ public final class Core implements ClaudeLibApi {
     @Override
     public ColorizerImpl colors() {
         return colors;
+    }
+
+    @Override
+    public HologramServiceImpl holograms() {
+        return holograms;
     }
 }

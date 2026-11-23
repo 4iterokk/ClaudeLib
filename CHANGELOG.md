@@ -3,6 +3,21 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 1.6
+
+### Added
+- **Hologram API** `ClaudeLib.api().holograms()` / `Hologram.builder(plugin, id)` with three backends
+  chosen per hologram: `ARMOR_STAND` (legacy marker armor stands), `DISPLAY` (text/item display entities)
+  and `PACKET` (client-side via packetevents 2.14+, per-viewer `{player}` and PlaceholderAPI).
+- Text and item lines, live `setLine`/`addLine`/`removeLine`/`teleport`/`refresh`, per-player
+  `show`/`hide`, `visibleByDefault`, `updateInterval`, display settings (billboard, background, shadow,
+  see-through, scale, alignment), click handlers and action lines (`{arg:hologram}`, `{arg:line}`, `{arg:click}`).
+- Holograms are removed when their plugin disables; `registry.json` lists holograms and available types.
+- `packetevents` added to `softdepend` (optional; only needed for `PACKET`).
+
+### Compatibility
+- `ClaudeLibApi` gained `holograms()` (implemented by ClaudeLib; consumers do not implement this interface).
+
 ## 1.5
 
 ### Added

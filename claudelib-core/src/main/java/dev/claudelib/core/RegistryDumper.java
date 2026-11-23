@@ -6,6 +6,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionType;
+import dev.claudelib.api.hologram.Hologram;
+import dev.claudelib.api.hologram.HologramType;
 import dev.claudelib.core.action.ActionRegistryImpl;
 import dev.claudelib.core.parse.MenuParser;
 import dev.claudelib.core.registry.OwnedRegistry;
@@ -56,6 +58,27 @@ public final class RegistryDumper {
             menus.add(o);
         });
         root.add("menus", menus);
+        JsonArray holograms = new JsonArray();
+        core.holograms().all().stream()
+                .sorted(Comparator.comparing((Hologram h) -> h.owner().getName())
+                        .thenComparing(Hologram::id))
+                .forEach(h -> {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("id", h.id());
+                    o.addProperty("owner", h.owner().getName());
+                    o.addProperty("type", h.type().name());
+                    o.addProperty("lines", h.lines().size());
+                    holograms.add(o);
+                });
+        root.add("holograms", holograms);
+        JsonArray hologramTypes = new JsonArray();
+        for (HologramType t : HologramType.values()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("type", t.name());
+            o.addProperty("available", core.holograms().isAvailable(t));
+            hologramTypes.add(o);
+        }
+        root.add("hologram_types", hologramTypes);
         JsonObject keys = new JsonObject();
         JsonArray menuKeys = new JsonArray();
         MenuParser.MENU_KEYS.forEach(menuKeys::add);

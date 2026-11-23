@@ -1,6 +1,7 @@
 package dev.claudelib.api;
 
 import dev.claudelib.api.action.ActionRegistry;
+import dev.claudelib.api.hologram.HologramService;
 import dev.claudelib.api.item.ItemSourceRegistry;
 import dev.claudelib.api.menu.MenuService;
 import dev.claudelib.api.placeholder.PlaceholderRegistry;
@@ -41,4 +42,15 @@ public interface ClaudeLibApi {
      * @return the colorizer
      */
     Colorizer colors();
+
+    /**
+     * Holograms with three backends: armor stands, display entities or client-side packets (packetevents).
+     *
+     * <pre>{@code
+     * Hologram holo = Hologram.builder(this, "spawn").type(HologramType.DISPLAY).location(loc).line("<gold>Spawn").spawn();
+     * }</pre>
+     *
+     * @return the hologram service
+     */
+    HologramService holograms();
 }

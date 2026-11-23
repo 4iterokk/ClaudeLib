@@ -2,7 +2,7 @@
 
 > Paste this file into another project's `CLAUDE.md` (or link it) so coding agents can build menus
 > with ClaudeLib without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
-> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md).
+> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md).
 
 ## What it is
 
@@ -37,7 +37,7 @@ Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudeli
 
 | Thing | Where | Notes |
 |---|---|---|
-| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()` |
+| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()` |
 | `MenuId` | `plugin:id` | `MenuId.of(this, "kits")` → `yourplugin:kits` (plugin name lower-cased) |
 | `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
 | `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
@@ -189,8 +189,7 @@ items:
   entry:
     material: source          # template applied to every entry (name/lore/actions)
     display_name: "<aqua>{item:name}"
-  next_page: { material: ARROW, slot: 53, click_commands: ["[page] next"],
-               view_requirement: { requirements: { n: { type: has next page } } } }
+  next_page: { material: ARROW, slot: 53, click_commands: ["[page] next"] }
 ```
 
 ## Recipe 7 — colours anywhere
@@ -202,6 +201,13 @@ player.sendMessage(colors.colorize("&#0098FFYou have <bold>" + coins.get(player.
 player.sendMessage(colors.colorize(player, "&7Balance: &a%vault_eco_balance%"));   // + PlaceholderAPI
 String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");   // "§x§0§0§9§8§f§fCoins"
 ```
+
+## Recipe 8 — holograms
+`Hologram.builder(this, "id").type(HologramType.DISPLAY).location(loc).lines("<gold>Title", "&7%server_online%").item(stack).onClick(c -> ...).actions("[open] shop").spawn()`
+returns a live `Hologram`: `setLine`, `addLine`, `removeLine`, `teleport`, `refresh`, `show/hide(player)`, `delete`.
+Types: `ARMOR_STAND` (legacy) and `DISPLAY` (default; billboard, background, shadow, scale) are real entities with the same text for everyone;
+`PACKET` is client-side via the **packetevents** plugin with per-viewer `{player}` / PAPI — check `holograms().isAvailable(HologramType.PACKET)`
+and add `softdepend: [packetevents]`. Not saved: spawn in `onEnable`; removed when your plugin disables. Main thread only. See [HOLOGRAMS.md](HOLOGRAMS.md).
 
 ## Menu keys
 
@@ -229,20 +235,14 @@ String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");   // "§x§0§0§
 | `material` | `STONE`, `minecraft:stone`, `head-<name>`, `basehead-<base64>`, `placeholder-<%papi%>`, `source` |
 | `slot` / `slots` | `13`, `"10-16"`, `[0-8, 17, "36-44"]` |
 | `priority` | lower wins; first item whose `view_requirement` passes is shown; tie → later item |
-| `update` | re-render every `update_interval` |
 | `amount` / `dynamic_amount` | 1..99 / placeholder text |
 | `display_name`, `lore` | text; a lore line resolving to multi-line text expands |
-| `enchantments` | `["sharpness:5"]` |
-| `item_flags` | Bukkit `ItemFlag` names or `ALL` |
-| `unbreakable`, `glow`, `hide_tooltip` | booleans |
-| `tooltip_style`, `item_model` | namespaced keys |
-| `custom_model_data` | int |
+| `enchantments`, `item_flags` | `["sharpness:5"]`; Bukkit `ItemFlag` names or `ALL` |
+| `update`, `unbreakable`, `glow`, `hide_tooltip` | booleans; `update` re-renders every `update_interval` |
+| `tooltip_style`, `item_model`, `custom_model_data` | namespaced keys; int |
 | `skull_owner` | name, uuid, `texture:<base64>`, `url:<textures url>` |
-| `color` | `#RRGGBB` or `r,g,b` |
-| `potion_effects` | `["speed;200;1"]` |
-| `banner_patterns` | `["RED:STRIPE_TOP"]` |
-| `trim` | `gold:sentry` |
-| `nbt_pdc` | `{ "myplugin:id": "x" }` |
+| `color`, `nbt_pdc` | `#RRGGBB` or `r,g,b`; `{ "myplugin:id": "x" }` |
+| `potion_effects`, `banner_patterns`, `trim` | `["speed;200;1"]`, `["RED:STRIPE_TOP"]`, `gold:sentry` |
 | `view_requirement` | block deciding visibility (its actions never run) |
 | `click_commands` / `click_requirement` | any click (fallback) |
 | `left_click_*`, `right_click_*`, `shift_left_click_*`, `shift_right_click_*`, `middle_click_*`, `drop_click_*`, `number_key_*` | `_commands` / `_requirement`; specific click wins over `click_commands` |

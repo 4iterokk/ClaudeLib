@@ -6,8 +6,12 @@ import dev.claudelib.api.action.ActionArgs;
 import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionScript;
 import dev.claudelib.api.action.ActionType;
+import dev.claudelib.api.hologram.Hologram;
+import dev.claudelib.api.hologram.HologramService;
+import dev.claudelib.api.hologram.HologramType;
 import dev.claudelib.api.item.ItemTemplate;
 import dev.claudelib.api.item.PageEntry;
+import dev.claudelib.api.menu.ClickKind;
 import dev.claudelib.api.menu.ContextKey;
 import dev.claudelib.api.menu.LoadResult;
 import dev.claudelib.api.menu.Menu;
@@ -24,13 +28,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -57,6 +64,7 @@ public final class ExamplePlugin extends JavaPlugin {
     private final Map<String, Warp> warps = new HashMap<>();
     private final Map<UUID, Integer> coins = new HashMap<>();
     private ActionScript coinReward;
+    private final Map<UUID, Integer> clicks = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -196,6 +204,10 @@ public final class ExamplePlugin extends JavaPlugin {
         if (!(sender instanceof Player player)) {
             return true;
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("holograms")) {
+            spawnHolograms(player.getLocation().add(0, 2.5, 0));
+            return true;
+        }
         if (args.length > 0 && args[0].equalsIgnoreCase("coins")) {
             coins.merge(player.getUniqueId(), 25, Integer::sum);
             // @snippet:colors
@@ -217,6 +229,69 @@ public final class ExamplePlugin extends JavaPlugin {
             player.sendMessage("Coins reset.");
         });
         return true;
+    }
+
+    /** Spawns one hologram of every type next to {@code at}. */
+    public void spawnHolograms(Location at) {
+        // @snippet:hologram-basic
+        HologramService holograms = ClaudeLib.api().holograms();
+
+        // Legacy armor stands: works everywhere, text is the same for every player.
+        Hologram legacy = Hologram.builder(this, "legacy")
+                .type(HologramType.ARMOR_STAND)
+                .location(at)
+                .lines("&6&lArmor stand", "&7Online: %server_online%")
+                .item(new ItemStack(Material.GOLD_INGOT))
+                .updateInterval(40)                      // re-resolve placeholders every 2s
+                .spawn();
+
+        // Display entities: billboard, background, shadow, scale.
+        Hologram display = Hologram.builder(this, "display")
+                .type(HologramType.DISPLAY)
+                .location(at.clone().add(3, 0, 0))
+                .line("<gradient:#ff5555:#ffaa00>Display entities")
+                .item(new ItemStack(Material.DIAMOND))
+                .background(Color.fromARGB(96, 0, 0, 0))
+                .billboard(Display.Billboard.VERTICAL)
+                .shadow(true)
+                .spawn();
+
+        // Packet-based (packetevents plugin): nothing on the server, text per viewer.
+        if (holograms.isAvailable(HologramType.PACKET)) {
+            Hologram.builder(this, "packet")
+                    .type(HologramType.PACKET)
+                    .location(at.clone().add(6, 0, 0))
+                    .lines("<aqua>Packet hologram", "<gray>Hello <white>{player}</white>!")
+                    .viewDistance(32)
+                    .spawn();
+        }
+        // @end
+        legacy.setLine(0, "&6&lArmor stand &7(" + legacy.lines().size() + " lines)");
+        display.refresh();
+
+        // @snippet:hologram-click
+        Hologram.builder(this, "clickable")
+                .type(HologramType.DISPLAY)
+                .location(at.clone().add(0, 0, 3))
+                .lines("<green>Click me!", "<gray>clicked 0 times")
+                .onClick(click -> {
+                    int count = clicks.merge(click.player().getUniqueId(), 1, Integer::sum);
+                    click.hologram().setLine(1, "<gray>clicked " + count + " times");
+                    if (click.kind() == ClickKind.SHIFT_RIGHT) {
+                        click.hologram().hide(click.player());   // per-player visibility
+                    }
+                })
+                .actions("[sound] ui.button.click", "[actionbar] <green>Line {arg:line}, {arg:click} click")
+                .spawn();
+        // @end
+
+        // @snippet:hologram-update
+        ClaudeLib.api().holograms().find(this, "legacy").ifPresent(h -> {
+            h.setLine(1, "&7Updated by code");       // in place, no respawn
+            h.teleport(at.clone().add(0, 1, 0));      // move it
+        });
+        ClaudeLib.api().holograms().remove(this, "display");   // or display.delete()
+        // @end
     }
 
     /** For tests: all warp names. */
