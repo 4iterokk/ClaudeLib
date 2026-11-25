@@ -21,16 +21,28 @@ import dev.claudelib.api.menu.MenuId;
 import dev.claudelib.api.menu.MenuItem;
 import dev.claudelib.api.menu.MenuService;
 import dev.claudelib.api.menu.PaginationSettings;
+import dev.claudelib.api.particle.ParticleAnimation;
+import dev.claudelib.api.particle.ParticleBackend;
+import dev.claudelib.api.particle.ParticleEffect;
+import dev.claudelib.api.particle.ParticlePresets;
+import dev.claudelib.api.particle.ParticleService;
+import dev.claudelib.api.particle.ParticleTarget;
+import dev.claudelib.api.particle.ParticleTask;
+import dev.claudelib.api.particle.Shape;
 import dev.claudelib.api.requirement.RequirementFactory;
 import dev.claudelib.api.text.Colorizer;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -208,6 +220,17 @@ public final class ExamplePlugin extends JavaPlugin {
             spawnHolograms(player.getLocation().add(0, 2.5, 0));
             return true;
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("particles")) {
+            particles(player);
+            return true;
+        }
+        if (args.length > 1 && args[0].equalsIgnoreCase("ban")) {
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target != null) {
+                banWithAnimation(target, "Banned by " + player.getName());
+            }
+            return true;
+        }
         if (args.length > 0 && args[0].equalsIgnoreCase("coins")) {
             coins.merge(player.getUniqueId(), 25, Integer::sum);
             // @snippet:colors
@@ -291,6 +314,51 @@ public final class ExamplePlugin extends JavaPlugin {
             h.teleport(at.clone().add(0, 1, 0));      // move it
         });
         ClaudeLib.api().holograms().remove(this, "display");   // or display.delete()
+        // @end
+    }
+
+    /** One-shot effects, shapes and a custom animation around {@code player}. */
+    public void particles(Player player) {
+        // @snippet:particle-basic
+        ParticleService particles = ClaudeLib.api().particles();
+        Location feet = player.getLocation();
+
+        // One-shot effects for players within 32 blocks (packets via packetevents when installed).
+        particles.spawn(ParticleEffect.of(Particle.HEART).count(5).spread(0.4), player.getEyeLocation());
+        particles.draw(ParticleEffect.dust(Color.AQUA, 1f), Shape.circle(1.5, 40), feet);
+        particles.draw(ParticleEffect.dust(0xFF55FF, 1.2f), Shape.heart(1.2, 50).face(feet.getYaw(), 0),
+                feet.clone().add(0, 2.6, 0), List.of(player));        // only this player sees it
+        // @end
+
+        // @snippet:particle-animation
+        Shape ring = Shape.circle(1, 32);
+        Shape bolt = Shape.lightning(8, 6, 0.5, 5, 7L);
+        ParticleEffect cyan = ParticleEffect.dust(Color.fromRGB(0x00E5FF), 1.2f);
+        ParticleAnimation shock = ParticleAnimation.builder()
+                .stage(0, 20, f -> f.draw(cyan, ring.scale(2.5 - 2 * f.progress()).rotateY(f.tick() * 9), 0, 0.1, 0))
+                .stage(20, 25, f -> f.draw(ParticleEffect.of(Particle.ELECTRIC_SPARK), bolt, 0, f.progress()))
+                .at(25, f -> f.spawn(ParticleEffect.of(Particle.EXPLOSION))
+                        .sound(Sound.sound(Key.key("entity.lightning_bolt.thunder"), Sound.Source.MASTER, 0.6f, 1.5f)))
+                .backend(ParticleBackend.AUTO)                       // PACKET if packetevents is installed
+                .build();
+        particles.register(this, "shock", shock);                    // YAML: "[particle_animation] claudeexample:shock"
+        ParticleTask task = particles.play(this, shock, ParticleTarget.follow(player));
+        task.whenDone(t -> player.sendMessage("Shock done, cancelled: " + t.isCancelled()));
+        // @end
+    }
+
+    /** Plays the ban animation, then bans. */
+    public void banWithAnimation(Player target, String reason) {
+        // @snippet:particle-ban
+        target.setWalkSpeed(0f);                                     // keep them in the cage
+        ClaudeLib.api().particles()
+                .play(this, ParticlePresets.ban(), target.getLocation())   // 80 ticks, stays in place
+                .whenDone(t -> {                                     // main thread
+                    target.setWalkSpeed(0.2f);
+                    if (!t.isCancelled() && target.isOnline()) {
+                        target.ban(reason, (Date) null, null, true);
+                    }
+                });
         // @end
     }
 

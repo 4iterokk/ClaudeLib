@@ -5,11 +5,15 @@ import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.menu.MenuContext;
 import dev.claudelib.api.menu.MenuDefinition;
+import dev.claudelib.api.particle.ParticleAnimation;
+import dev.claudelib.api.particle.ParticleEffect;
+import dev.claudelib.api.particle.ParticleTarget;
 import dev.claudelib.core.Core;
 import dev.claudelib.core.Ctx;
 import dev.claudelib.core.menu.MenuSessionImpl;
 import dev.claudelib.core.text.TextPipeline;
 import dev.claudelib.core.text.TextPipeline.Escape;
+import dev.claudelib.core.util.Keys;
 import dev.claudelib.core.util.Sounds;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -25,9 +29,14 @@ import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -289,6 +298,77 @@ public final class BuiltinActions {
                 })
                 .build());
 
+        ActionFlag self = ActionFlag.toggle("self", "Only the player sees it");
+
+        r.registerBuiltin(ActionType.builder("particle")
+                .usage("[particle] <type> [-count|-c:<n>] [-spread|-s:<n>] [-speed:<n>] [-y:<n>] [-color:<#RRGGBB>] "
+                        + "[-to:<#RRGGBB>] [-size:<n>] [-material|-m:<material>] [-force] [-self]")
+                .description("Particles at the player (+1 block); seen by players nearby, or only the player with -self")
+                .argument(ActionType.ArgumentMode.COMMAND)
+                .flags(ActionFlag.integer("count", "Amount (default 1)", "c"),
+                        ActionFlag.decimal("spread", "Random spread in blocks (default 0)", "s"),
+                        ActionFlag.decimal("speed", "Speed / extra (default 0)"),
+                        ActionFlag.decimal("y", "Height above the player's feet (default 1)"),
+                        ActionFlag.text("color", "Colour for dust / entity_effect: #RRGGBB or r,g,b", "colour"),
+                        ActionFlag.text("to", "Second colour for dust_color_transition"),
+                        ActionFlag.decimal("size", "Dust size (default 1)"),
+                        ActionFlag.text("material", "Block or item for block / falling_dust / item particles", "m"),
+                        ActionFlag.toggle("force", "Long distance (512 blocks)"),
+                        self)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    ActionArgs args = ctx.args();
+                    String name = args.word(0).orElse("");
+                    Optional<org.bukkit.Particle> type = particle(name);
+                    if (type.isEmpty()) {
+                        warn(core, "particle", ctx, "unknown particle '" + name + "'");
+                        return;
+                    }
+                    Optional<Object> data = particleData(type.get(), args);
+                    if (data.isEmpty()) {
+                        warn(core, "particle", ctx, type.get().name().toLowerCase(Locale.ROOT)
+                                + " needs data this action cannot give (or a bad -color/-material)");
+                        return;
+                    }
+                    double spread = args.decimal("spread", 0.0);
+                    ParticleEffect effect = new ParticleEffect(type.get(), Math.max(0, args.integer("count", 1)),
+                            spread, spread, spread, args.decimal("speed", 0.0),
+                            data.get() == NO_DATA ? null : data.get(), args.has("force"));
+                    Location at = ctx.player().getLocation().add(0, args.decimal("y", 1.0), 0);
+                    if (args.has("self")) {
+                        core.particles().spawn(effect, at, List.of(ctx.player()));
+                    } else {
+                        core.particles().spawn(effect, at);
+                    }
+                })
+                .build());
+
+        r.registerBuiltin(ActionType.builder("particle_animation")
+                .usage("[particle_animation] <plugin:id> [-follow] [-self]")
+                .description("Play a named particle animation at the player (built-ins: claudelib:ban, kick, freeze, "
+                        + "celebrate, teleport, aura)")
+                .argument(ActionType.ArgumentMode.COMMAND)
+                .flags(ActionFlag.toggle("follow", "Move with the player instead of staying where they stood"), self)
+                .handler(c -> {
+                    Ctx ctx = (Ctx) c;
+                    String key = ctx.args().word(0).orElse("");
+                    Optional<ParticleAnimation> anim = core.particles().find(key);
+                    if (anim.isEmpty()) {
+                        warn(core, "particle_animation", ctx, "unknown or ambiguous animation '" + key + "'"
+                                + Keys.didYouMean(key, core.particles().keys()).map(h -> ", " + h).orElse(""));
+                        return;
+                    }
+                    Player p = ctx.player();
+                    ParticleTarget target = ctx.args().has("follow")
+                            ? ParticleTarget.follow(p) : ParticleTarget.at(p.getLocation());
+                    if (ctx.args().has("self")) {
+                        core.particles().play(core.plugin(), anim.get(), target, List.of(p));
+                    } else {
+                        core.particles().play(core.plugin(), anim.get(), target);
+                    }
+                })
+                .build());
+
         r.registerBuiltin("open", ctx -> {
             String[] parts = ctx.argument().trim().split("\\s+");
             if (parts.length == 0 || parts[0].isEmpty()) {
@@ -391,6 +471,78 @@ public final class BuiltinActions {
             case "20", "notched_20", "segmented_20" -> Optional.of(BossBar.Overlay.NOTCHED_20);
             default -> Optional.empty();
         };
+    }
+
+    /** Marker for "this particle takes no data". */
+    private static final Object NO_DATA = new Object();
+
+    private static Optional<org.bukkit.Particle> particle(String name) {
+        String n = name.trim().toLowerCase(Locale.ROOT);
+        if (n.startsWith("minecraft:")) {
+            n = n.substring("minecraft:".length());
+        }
+        for (org.bukkit.Particle p : org.bukkit.Particle.values()) {
+            if (p.getKey().getKey().equals(n) || p.name().equalsIgnoreCase(n)) {
+                return Optional.of(p);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Data for a particle from -color/-to/-size/-material, {@link #NO_DATA} if none needed, empty if impossible. */
+    private static Optional<Object> particleData(org.bukkit.Particle type, ActionArgs args) {
+        Class<?> data = type.getDataType();
+        if (data == Void.class) {
+            return Optional.of(NO_DATA);
+        }
+        float size = Math.max(0.01f, args.decimal("size", 1f));
+        Optional<Color> color = args.flag("color").map(BuiltinActions::color);
+        if (args.flag("color").isPresent() && color.orElse(null) == null) {
+            return Optional.empty();
+        }
+        if (data == org.bukkit.Particle.DustTransition.class) {
+            Color from = color.orElse(Color.RED);
+            Color to = args.flag("to").map(BuiltinActions::color).orElse(from);
+            return Optional.of(new org.bukkit.Particle.DustTransition(from, to, size));
+        }
+        if (data == org.bukkit.Particle.DustOptions.class) {
+            return Optional.of(new org.bukkit.Particle.DustOptions(color.orElse(Color.RED), size));
+        }
+        if (data == Color.class) {
+            return Optional.of(color.orElse(Color.WHITE));
+        }
+        if (data == BlockData.class || data == ItemStack.class) {
+            Material m = Material.matchMaterial(args.string("material", "stone"));
+            if (m == null) {
+                return Optional.empty();
+            }
+            if (data == ItemStack.class) {
+                return m.isItem() ? Optional.of(new ItemStack(m)) : Optional.empty();
+            }
+            return m.isBlock() ? Optional.of(m.createBlockData()) : Optional.empty();
+        }
+        return Optional.empty();
+    }
+
+    /** {@code #RRGGBB}, {@code RRGGBB} or {@code r,g,b}; null if invalid. */
+    private static Color color(String raw) {
+        String s = raw.trim();
+        try {
+            if (s.contains(",")) {
+                String[] p = s.split(",");
+                if (p.length != 3) {
+                    return null;
+                }
+                return Color.fromRGB(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()),
+                        Integer.parseInt(p[2].trim()));
+            }
+            if (s.startsWith("#")) {
+                s = s.substring(1);
+            }
+            return s.length() == 6 ? Color.fromRGB(Integer.parseInt(s, 16)) : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static Optional<PotionEffectType> effect(String name) {

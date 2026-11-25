@@ -72,6 +72,8 @@ online player) or `-world` (players in the same world), optionally filtered with
 | `[give_money]` | amount | Vault deposit (needs Vault + an economy plugin). |
 | `[take_money]` | amount | Vault withdraw. Pair with a `has money` requirement. |
 | `[set_state]` | `key=value` | Session variable, read with `{state:key}`. Empty value removes it. Follow with `[refresh]` to show changes. |
+| `[particle]` | `type` · `-count`/`-c` `-spread`/`-s` `-speed` `-y` `-color` `-to` `-size` `-material`/`-m` `-force` `-self` | Particles 1 block above the player's feet (`-y` changes it), seen by players within 32 blocks or only the player with `-self`: `[particle] flame -c:20 -s:0.4 -speed:0.02`, `[particle] dust -color:#FF0000 -size:1.5 -c:10 -s:0.3`, `[particle] block -m:diamond_block -c:30 -s:0.5`. `minecraft:` optional. Uses the packet backend when packetevents is installed. See [PARTICLES.md](PARTICLES.md). |
+| `[particle_animation]` | `plugin:id` · `-follow` `-self` | Plays a named animation (`ParticleService.register`) at the player's position, or moving with them (`-follow`). Built-ins: `claudelib:ban`, `kick`, `freeze`, `celebrate`, `teleport`, `aura` (bare ids work when unique). |
 
 Boss bars and repeating action bars are removed when the player quits or ClaudeLib disables.
 

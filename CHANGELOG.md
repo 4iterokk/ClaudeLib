@@ -3,6 +3,22 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 1.7
+
+### Added
+- **Particle API** `ClaudeLib.api().particles()`: immutable `ParticleEffect` (dust, transitions, block, item,
+  directional, long distance), precomputed `Shape`s (line, circle, arc, disc, sphere, helix, polygon, star, cube,
+  cross, heart, lightning, path + transforms/portions) and tick-based `ParticleAnimation`s (stages, loop, interval,
+  view distance, sounds) played at a location or following an entity, with `ParticleTask` (`cancel`, `whenDone`).
+- Two backends: `BUKKIT` (main thread) and `PACKET` (packetevents; frames computed and sent **async**, batched
+  flush per viewer, skipped without viewers). `AUTO` (default) picks `PACKET` when available.
+- `ParticlePresets`: `ban`, `kick`, `freeze`, `celebrate`, `teleport`, `aura`, also registered as
+  `claudelib:<name>`; named animations via `particles().register(plugin, id, animation)`.
+- Actions `[particle]` and `[particle_animation]`; `registry.json` lists `particle_animations` and `particle_backends`.
+
+### Compatibility
+- `ClaudeLibApi` gained `particles()` (implemented by ClaudeLib; consumers do not implement this interface).
+
 ## 1.6
 
 ### Added

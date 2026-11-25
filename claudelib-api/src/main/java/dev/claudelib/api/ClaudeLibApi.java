@@ -4,6 +4,7 @@ import dev.claudelib.api.action.ActionRegistry;
 import dev.claudelib.api.hologram.HologramService;
 import dev.claudelib.api.item.ItemSourceRegistry;
 import dev.claudelib.api.menu.MenuService;
+import dev.claudelib.api.particle.ParticleService;
 import dev.claudelib.api.placeholder.PlaceholderRegistry;
 import dev.claudelib.api.requirement.RequirementRegistry;
 import dev.claudelib.api.text.Colorizer;
@@ -53,4 +54,16 @@ public interface ClaudeLibApi {
      * @return the hologram service
      */
     HologramService holograms();
+
+    /**
+     * Particle effects, shapes and animations with a Bukkit backend and a lightweight async packet
+     * backend (packetevents).
+     *
+     * <pre>{@code
+     * ClaudeLib.api().particles().play(this, ParticlePresets.ban(), target.getLocation());
+     * }</pre>
+     *
+     * @return the particle service
+     */
+    ParticleService particles();
 }

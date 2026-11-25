@@ -8,6 +8,7 @@ import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.hologram.Hologram;
 import dev.claudelib.api.hologram.HologramType;
+import dev.claudelib.api.particle.ParticleBackend;
 import dev.claudelib.core.action.ActionRegistryImpl;
 import dev.claudelib.core.parse.MenuParser;
 import dev.claudelib.core.registry.OwnedRegistry;
@@ -79,6 +80,27 @@ public final class RegistryDumper {
             hologramTypes.add(o);
         }
         root.add("hologram_types", hologramTypes);
+        JsonArray particleAnimations = new JsonArray();
+        core.particles().raw().entries().stream()
+                .sorted(Comparator.comparing(OwnedRegistry.Entry::key))
+                .forEach(e -> {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("key", e.key());
+                    o.addProperty("owner", e.owner().getName());
+                    o.addProperty("duration_ticks", e.value().duration());
+                    o.addProperty("loop", e.value().loop());
+                    o.addProperty("backend", e.value().backend().name());
+                    particleAnimations.add(o);
+                });
+        root.add("particle_animations", particleAnimations);
+        JsonArray particleBackends = new JsonArray();
+        for (ParticleBackend b : ParticleBackend.values()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("backend", b.name());
+            o.addProperty("available", core.particles().isAvailable(b));
+            particleBackends.add(o);
+        }
+        root.add("particle_backends", particleBackends);
         JsonObject keys = new JsonObject();
         JsonArray menuKeys = new JsonArray();
         MenuParser.MENU_KEYS.forEach(menuKeys::add);

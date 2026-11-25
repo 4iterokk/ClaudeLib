@@ -7,5 +7,5 @@ depend: [ClaudeLib]
 
 commands:
   example:
-    description: "/example — confirm menu demo, /example coins — +25 coins, /example holograms — hologram demo"
-    usage: /example [coins|holograms]
+    description: "/example — confirm menu demo, /example coins — +25 coins, /example holograms — hologram demo, /example particles — particle demo, /example ban <player> — ban animation"
+    usage: /example [coins|holograms|particles|ban <player>]

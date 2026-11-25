@@ -16,6 +16,7 @@ import dev.claudelib.core.item.ProfileCache;
 import dev.claudelib.core.menu.AnimationEngine;
 import dev.claudelib.core.menu.ClickGuard;
 import dev.claudelib.core.menu.MenuServiceImpl;
+import dev.claudelib.core.particle.ParticleServiceImpl;
 import dev.claudelib.core.parse.MenuParser;
 import dev.claudelib.core.requirement.BuiltinRequirements;
 import dev.claudelib.core.requirement.RequirementEvaluator;
@@ -51,6 +52,7 @@ public final class Core implements ClaudeLibApi {
     private final Displays displays;
     private final AnimationEngine animations;
     private final HologramServiceImpl holograms;
+    private final ParticleServiceImpl particles;
 
     public Core(JavaPlugin plugin, CoreConfig config, Messages messages) {
         this.plugin = plugin;
@@ -67,6 +69,7 @@ public final class Core implements ClaudeLibApi {
         this.animations = new AnimationEngine(this);
         this.menus = new MenuServiceImpl(this);
         this.holograms = new HologramServiceImpl(this);
+        this.particles = new ParticleServiceImpl(this);
         BuiltinActions.register(this);
         BuiltinRequirements.register(this);
     }
@@ -79,6 +82,7 @@ public final class Core implements ClaudeLibApi {
         placeholders.raw().removeAll(owner);
         sources.raw().removeAll(owner);
         holograms.removeAll(owner);
+        particles.unload(owner);
     }
 
     public void reloadConfig(CoreConfig config, Messages messages) {
@@ -182,5 +186,10 @@ public final class Core implements ClaudeLibApi {
     @Override
     public HologramServiceImpl holograms() {
         return holograms;
+    }
+
+    @Override
+    public ParticleServiceImpl particles() {
+        return particles;
     }
 }

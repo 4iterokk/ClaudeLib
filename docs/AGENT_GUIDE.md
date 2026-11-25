@@ -2,7 +2,7 @@
 
 > Paste this file into another project's `CLAUDE.md` (or link it) so coding agents can build menus
 > with ClaudeLib without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
-> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md).
+> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md), [PARTICLES.md](PARTICLES.md).
 
 ## What it is
 
@@ -26,18 +26,13 @@ dependencies {
     compileOnly("dev.claudelib:claudelib-api:1.0.0-SNAPSHOT")
 }
 ```
-
-```yaml
-# plugin.yml (classic plugin.yml, not paper-plugin.yml)
-depend: [ClaudeLib]
-```
-Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
+In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
 
 ## Mental model
 
 | Thing | Where | Notes |
 |---|---|---|
-| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()` |
+| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()`, `particles()` |
 | `MenuId` | `plugin:id` | `MenuId.of(this, "kits")` → `yourplugin:kits` (plugin name lower-cased) |
 | `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
 | `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
@@ -47,8 +42,7 @@ Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudeli
 
 Your extensions are namespaced by your plugin name: action `heal` from `ClaudeExample` is used as
 `[claudeexample:heal]`, placeholder `coins` as `{claudeexample:coins}`, requirement `has coins` as
-`type: claudeexample:has coins`, item source `warps` as `source: claudeexample:warps`.
-Everything you register is removed automatically when your plugin disables.
+`type: claudeexample:has coins`, item source `warps` as `source: claudeexample:warps`. Everything you register is removed automatically when your plugin disables.
 
 ## Recipe 1 — load YAML menus
 
@@ -209,6 +203,11 @@ Types: `ARMOR_STAND` (legacy) and `DISPLAY` (default; billboard, background, sha
 `PACKET` is client-side via the **packetevents** plugin with per-viewer `{player}` / PAPI — check `holograms().isAvailable(HologramType.PACKET)`
 and add `softdepend: [packetevents]`. Not saved: spawn in `onEnable`; removed when your plugin disables. Main thread only. See [HOLOGRAMS.md](HOLOGRAMS.md).
 
+## Recipe 9 — particles and animations
+`particles().spawn(ParticleEffect.dust(Color.RED, 1f).count(5), loc)`, `draw(effect, Shape.circle(1.5, 40), loc)`. Shapes: `line circle arc disc sphere helix polygon star cube cross heart lightning path` + `translate scale rotateX/Y/Z face plus portion`.
+Animations: `ParticleAnimation.builder().stage(0, 20, f -> f.draw(e, shape, 0, 1, 0)).at(20, f -> f.sound(s)).build()`, then `particles().play(this, anim, ParticleTarget.at(loc))` / `follow(entity)` → `ParticleTask` (`cancel()`, `whenDone(t -> ...)` on the main thread). Presets: `ParticlePresets.ban() kick() freeze() celebrate() teleport() aura(color)`.
+Backend `AUTO` = `PACKET` (packetevents; frames rendered **async**, so never touch the world inside a renderer) else `BUKKIT` (main thread). See [PARTICLES.md](PARTICLES.md).
+
 ## Menu keys
 
 | Key | Type | Default | Notes |
@@ -254,7 +253,7 @@ and add `softdepend: [packetevents]`. Not saved: spawn in `onEnable`; removed wh
 `[bossbar] text -c:red -o:10 -p:0.5 -d:10s -countdown -id:x` · `[bossbar_hide] [id]` ·
 `[effect] speed -d:30s -a:1` · `[remove_effect] type|all` · `[open] menu args...` · `[back]` · `[close]` ·
 `[refresh]` · `[page] next|prev|first|last|N` · `[connect] server` · `[give_money] n` / `[take_money] n` ·
-`[set_state] key=value` · `[yourplugin:key] args`. Display actions take `-all`, `-world`, `-perm:<node>`.
+`[set_state] key=value` · `[particle] flame -c:10 -s:0.3 -self` · `[particle_animation] claudelib:ban -follow` · `[yourplugin:key] args`. Display actions take `-all`, `-world`, `-perm:<node>`.
 Flags: `-name:value`, `-switch`, `-t:"two words"`, `\-x` literal; durations `40`, `2s`, `500ms`, `1m`.
 Modifiers: `<delay=20>`/`<delay=2s>`, `<chance=0-100>`. Full table: `docs/ACTIONS.md`.
 

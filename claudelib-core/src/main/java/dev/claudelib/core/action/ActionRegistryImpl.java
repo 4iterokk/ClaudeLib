@@ -314,7 +314,8 @@ public final class ActionRegistryImpl implements ActionRegistry {
         return core;
     }
 
-    void warnOnce(String key, Plugin logTo, String message) {
+    /** Logs a warning only the first time for a key. */
+    public void warnOnce(String key, Plugin logTo, String message) {
         if (warned.add(key)) {
             logTo.getLogger().warning(message);
         }

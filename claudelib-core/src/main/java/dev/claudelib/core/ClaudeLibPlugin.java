@@ -43,6 +43,7 @@ public class ClaudeLibPlugin extends JavaPlugin {
             core.menus().closeAll(CloseReason.DISABLE);
             core.animations().shutdown();
             core.holograms().shutdown();
+            core.particles().shutdown();
             core.menus().commands().unregisterAll();
             core.displays().clear();
         }
