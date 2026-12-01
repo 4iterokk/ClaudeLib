@@ -3,7 +3,7 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
-## 1.8
+## 1.9
 
 ### Added
 - **File updater** `ClaudeLib.api().files()`: `update(plugin, "config.yml")` creates a file from the jar
