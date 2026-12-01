@@ -2,10 +2,9 @@
 
 > Paste this file into another project's `CLAUDE.md` (or link it) so coding agents can build menus
 > with ClaudeLib without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
-> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md), [PARTICLES.md](PARTICLES.md).
+> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md), [PARTICLES.md](PARTICLES.md), [FILES.md](FILES.md).
 
 ## What it is
-
 ClaudeLib is a **Paper 1.21.4+** library plugin that gives every plugin one standard menu (GUI)
 format. A menu comes from **YAML** (DeluxeMenus-style) **or** a fluent **Java builder**; both produce
 the same immutable `MenuDefinition`. ClaudeLib handles rendering, placeholders, click actions,
@@ -13,7 +12,6 @@ requirements, pagination, live updates, `[back]` history, open commands and **an
 (every click in a menu is cancelled, menu items carry a PDC marker and are purged if they leak).
 
 ## Add the dependency
-
 Publish the API locally once (in the ClaudeLib checkout): `./gradlew :claudelib-api:publishToMavenLocal`.
 ```kotlin
 // build.gradle.kts
@@ -29,10 +27,9 @@ dependencies {
 In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
 
 ## Mental model
-
 | Thing | Where | Notes |
 |---|---|---|
-| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()`, `particles()` |
+| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()`, `particles()`, `files()` |
 | `MenuId` | `plugin:id` | `MenuId.of(this, "kits")` → `yourplugin:kits` (plugin name lower-cased) |
 | `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
 | `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
@@ -208,6 +205,10 @@ and add `softdepend: [packetevents]`. Not saved: spawn in `onEnable`; removed wh
 Animations: `ParticleAnimation.builder().stage(0, 20, f -> f.draw(e, shape, 0, 1, 0)).at(20, f -> f.sound(s)).build()`, then `particles().play(this, anim, ParticleTarget.at(loc))` / `follow(entity)` → `ParticleTask` (`cancel()`, `whenDone(t -> ...)` on the main thread). Presets: `ParticlePresets.ban() kick() freeze() celebrate() teleport() aura(color)`.
 Backend `AUTO` = `PACKET` (packetevents; frames rendered **async**, so never touch the world inside a renderer) else `BUKKIT` (main thread). See [PARTICLES.md](PARTICLES.md).
 
+## Recipe 10 — auto-update config files
+Replace `saveDefaultConfig()` / `saveResource(...)` with `ClaudeLib.api().files().update(this, "config.yml")`, then `reloadConfig()`: creates the file, or adds keys (with comments) that exist in the jar copy but not on disk; user values are never changed, the file is only rewritten when something is missing (old copy → `config.yml.bak`).
+`UpdateOptions.builder().ignore("items").removeObsolete(true).versionKey("config-version").build()` — `ignore` user-managed sections (menu `items`, custom message lists). Call before loading the file, in `onEnable` and your reload command. See [FILES.md](FILES.md).
+
 ## Menu keys
 
 | Key | Type | Default | Notes |
@@ -276,7 +277,6 @@ formatted text (kit names from config) register `PlaceholderProvider.trusted((ct
 its values keep their colours (MiniMessage or legacy `&`).
 
 ## Common mistakes
-
 1. **Missing `depend: [ClaudeLib]`** → `ClaudeLib.api()` throws `IllegalStateException`.
 2. **Bare ids for other plugins' menus** — `[open] kits` tries *your* namespace, then a unique `kits` in any plugin; if several plugins have it, use `[open] otherplugin:kits`.
 3. **Requirement entries not under `requirements:`** — a block is `{ requirements: { name: { type: ... } } }`.
@@ -290,7 +290,6 @@ its values keep their colours (MiniMessage or legacy `&`).
 11. **Text that looks like a flag** — `[message] -all done` treats `-all` as a flag; write `\-all`.
 
 ## Verify your work
-
 - `/claudelib validate yourplugin:menu` or `/claudelib validate YourPlugin/menus/x.yml` — every
   error/warning with `file:line path: message (hint)`.
 - `/claudelib dump-registry` → `plugins/ClaudeLib/registry.json`: all actions, requirement types,

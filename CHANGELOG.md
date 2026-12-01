@@ -3,6 +3,18 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 1.8
+
+### Added
+- **File updater** `ClaudeLib.api().files()`: `update(plugin, "config.yml")` creates a file from the jar
+  resource or adds keys (with comments) that are missing on disk, keeping user values, comments and key
+  order. `UpdateOptions` (`ignore` user-managed sections, `removeObsolete`, `backup` to `<file>.bak`,
+  `versionKey`) and `UpdateResult` (`CREATED`/`UPDATED`/`UP_TO_DATE`/`FAILED`, added/removed paths).
+- ClaudeLib's own `config.yml` and `messages.yml` are updated automatically on start and `/claudelib reload`.
+
+### Compatibility
+- `ClaudeLibApi` gained `files()` (implemented by ClaudeLib; consumers do not implement this interface).
+
 ## 1.7
 
 ### Added

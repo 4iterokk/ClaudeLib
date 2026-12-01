@@ -1,6 +1,7 @@
 package dev.claudelib.api;
 
 import dev.claudelib.api.action.ActionRegistry;
+import dev.claudelib.api.file.FileUpdater;
 import dev.claudelib.api.hologram.HologramService;
 import dev.claudelib.api.item.ItemSourceRegistry;
 import dev.claudelib.api.menu.MenuService;
@@ -66,4 +67,17 @@ public interface ClaudeLibApi {
      * @return the particle service
      */
     ParticleService particles();
+
+    /**
+     * Keeps YAML files in a plugin's data folder up to date with the jar copies: missing keys (and their
+     * comments) are added, user values are never changed.
+     *
+     * <pre>{@code
+     * ClaudeLib.api().files().update(this, "config.yml");
+     * reloadConfig();
+     * }</pre>
+     *
+     * @return the file updater
+     */
+    FileUpdater files();
 }

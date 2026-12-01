@@ -6,6 +6,7 @@ import dev.claudelib.core.action.BuiltinActions;
 import dev.claudelib.core.command.ClaudeLibCommand;
 import dev.claudelib.core.config.CoreConfig;
 import dev.claudelib.core.config.Messages;
+import dev.claudelib.core.file.FileUpdaterImpl;
 import dev.claudelib.core.listener.HologramListener;
 import dev.claudelib.core.listener.MenuListener;
 import dev.claudelib.core.listener.SafetyListener;
@@ -23,7 +24,7 @@ public class ClaudeLibPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
+        updateFiles();
         core = new Core(this, CoreConfig.from(getConfig(), getLogger()), Messages.load(this));
         Bukkit.getServicesManager().register(ClaudeLibApi.class, core, this, ServicePriority.Normal);
         Bukkit.getPluginManager().registerEvents(new MenuListener(core), this);
@@ -54,8 +55,15 @@ public class ClaudeLibPlugin extends JavaPlugin {
 
     /** Reloads config.yml and messages.yml. */
     public void reloadSettings() {
-        reloadConfig();
+        updateFiles();
         core.reloadConfig(CoreConfig.from(getConfig(), getLogger()), Messages.load(this));
+    }
+
+    /** Creates config.yml / messages.yml or adds keys introduced by newer ClaudeLib versions. */
+    private void updateFiles() {
+        FileUpdaterImpl.INSTANCE.update(this, "config.yml");
+        FileUpdaterImpl.INSTANCE.update(this, "messages.yml");
+        reloadConfig();
     }
 
     public Core core() {

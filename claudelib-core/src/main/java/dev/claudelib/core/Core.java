@@ -8,6 +8,7 @@ import dev.claudelib.core.action.BuiltinActions;
 import dev.claudelib.core.action.Displays;
 import dev.claudelib.core.config.CoreConfig;
 import dev.claudelib.core.config.Messages;
+import dev.claudelib.core.file.FileUpdaterImpl;
 import dev.claudelib.core.hologram.HologramServiceImpl;
 import dev.claudelib.core.hook.VaultHook;
 import dev.claudelib.core.item.ItemRenderer;
@@ -53,6 +54,7 @@ public final class Core implements ClaudeLibApi {
     private final AnimationEngine animations;
     private final HologramServiceImpl holograms;
     private final ParticleServiceImpl particles;
+    private final FileUpdaterImpl files = FileUpdaterImpl.INSTANCE;
 
     public Core(JavaPlugin plugin, CoreConfig config, Messages messages) {
         this.plugin = plugin;
@@ -191,5 +193,10 @@ public final class Core implements ClaudeLibApi {
     @Override
     public ParticleServiceImpl particles() {
         return particles;
+    }
+
+    @Override
+    public FileUpdaterImpl files() {
+        return files;
     }
 }

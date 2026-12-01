@@ -14,6 +14,7 @@
 - [Recipes](docs/RECIPES.md): confirm dialogs, paginated lists, tabs, shops, live items.
 - [Holograms](docs/HOLOGRAMS.md): `ClaudeLib.api().holograms()` with ARMOR_STAND, DISPLAY and PACKET (packetevents) backends, clicks, per-viewer text.
 - [Particles](docs/PARTICLES.md): `ClaudeLib.api().particles()` effects, shapes, tick-based animations and presets (ban, kick, freeze, ...) with BUKKIT and async PACKET (packetevents) backends.
+- [File updater](docs/FILES.md): `ClaudeLib.api().files().update(plugin, "config.yml")` adds keys missing from config/messages/menu YAML files on disk, keeping user values and comments.
 
 ## Machine-readable
 

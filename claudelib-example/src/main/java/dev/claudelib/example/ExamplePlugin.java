@@ -6,6 +6,8 @@ import dev.claudelib.api.action.ActionArgs;
 import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionScript;
 import dev.claudelib.api.action.ActionType;
+import dev.claudelib.api.file.FileUpdater;
+import dev.claudelib.api.file.UpdateOptions;
 import dev.claudelib.api.hologram.Hologram;
 import dev.claudelib.api.hologram.HologramService;
 import dev.claudelib.api.hologram.HologramType;
@@ -84,9 +86,22 @@ public final class ExamplePlugin extends JavaPlugin {
             warps.put("warp" + i, new Warp("Warp " + i, i % 2 == 0 ? Material.ENDER_PEARL : Material.COMPASS,
                     Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0).getSpawnLocation()));
         }
+        updateFiles();
         registerExtensions();
         loadMenus();
         registerConfirmMenu();
+    }
+
+    private void updateFiles() {
+        // @snippet:file-updater
+        FileUpdater files = ClaudeLib.api().files();
+        files.update(this, "config.yml");             // creates it, or adds keys new in this version
+        reloadConfig();                               // getConfig() now sees the added keys
+        files.update(this, "messages.yml", UpdateOptions.builder()
+                .ignore("custom")                     // user-managed section: never touched
+                .removeObsolete(true)                 // drop keys no longer in the jar copy
+                .build());
+        // @end
     }
 
     private void loadMenus() {
