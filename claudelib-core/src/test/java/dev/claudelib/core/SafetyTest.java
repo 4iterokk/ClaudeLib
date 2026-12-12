@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
-/** CLAUDE.md §7: these must never regress. */
+/** AGENTS.md §7: these must never regress. */
 class SafetyTest extends CoreTestBase {
 
     private final AtomicInteger clicks = new AtomicInteger();

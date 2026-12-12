@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-/** validate / dump-registry tooling used by agents (CLAUDE.md §9). */
+/** validate / dump-registry tooling used by agents (AGENTS.md §9). */
 class ToolingTest extends CoreTestBase {
 
     @Test

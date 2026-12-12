@@ -1,6 +1,6 @@
 # ClaudeLib — Agent Guide
 
-> Paste this file into another project's `CLAUDE.md` (or link it) so coding agents can build menus
+> Paste this file into another project's `AGENTS.md` / `CLAUDE.md` (or link it) so coding agents can build menus
 > with ClaudeLib without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
 > [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md), [PARTICLES.md](PARTICLES.md), [FILES.md](FILES.md).
 

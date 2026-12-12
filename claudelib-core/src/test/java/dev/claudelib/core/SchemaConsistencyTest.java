@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
-/** schema/menu.schema.json and the parser must list exactly the same keys (CLAUDE.md §8). */
+/** schema/menu.schema.json and the parser must list exactly the same keys (AGENTS.md §8). */
 class SchemaConsistencyTest {
 
     private static JsonObject schema() throws IOException {
