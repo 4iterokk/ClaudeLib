@@ -10,10 +10,11 @@ breaking API changes require a major version bump and an entry here.
   all plugins. Subcommands (`ClaudeCommand.sub`), aliases, permissions (inherited from parents), sender types
   (`playerOnly`/`consoleOnly`), typed `Argument`s (`string`, `greedyString`, `integer`, `decimal`, `bool`,
   `player`, `offlinePlayer`, `world`, `material`, `choice`, `enumOf`, custom `ArgumentType`s) with optional
-  values and defaults, generated help/usage, tab completion, per-player cooldowns, `CommandException`.
+  values and defaults, trailing flags (`Flag.of("silent")` → `-silent`, `Flag.value("days", type)` → `-days:7`,
+  aliases and permissions), generated help/usage, tab completion, per-player cooldowns, `CommandException`.
 - Registered dynamically via the CommandMap (no `plugin.yml` entry), removed when the owning plugin disables.
 - `command-*` messages in `messages.yml` (added to existing files automatically); `registry.json` lists `commands`.
-- The example plugin's `/example` command now uses `ClaudeCommand`; new `/exwarp <warp>` shows a custom argument type.
+- The example plugin's `/example` command now uses `ClaudeCommand` (`/example ban <target> [reason] -silent`); new `/exwarp <warp>` shows a custom argument type.
 
 ### Compatibility
 - `ClaudeLibApi` gained `commands()` (implemented by ClaudeLib; consumers do not implement this interface).

@@ -1,7 +1,7 @@
 # Commands — `ClaudeLib.api().commands()`
 
 One command style for every plugin built on ClaudeLib: a fluent `ClaudeCommand` builder with
-subcommands, typed arguments, permissions, sender checks, cooldowns, generated help/usage and tab
+subcommands, typed arguments, flags (`-silent`), permissions, sender checks, cooldowns, generated help/usage and tab
 completion. Messages come from ClaudeLib's `messages.yml` (`command-*` keys), so all plugins look the same.
 
 - Commands are registered at runtime through the server's CommandMap: **no `commands:` entry in
@@ -18,6 +18,8 @@ Keep arguments in constants and read them type-safely with `ctx.get(ARG)`.
 static final Argument<Player> TARGET = Argument.player("target");
 static final Argument<Integer> AMOUNT = Argument.integer("amount", 1, 1000).optional(25);
 static final Argument<String> REASON = Argument.greedyString("reason").optional("Banned by an operator");
+static final Flag<Boolean> SILENT = Flag.of("silent").aliases("s")         // -silent / -s at the end
+        .permission("claudeexample.ban.silent");
 ```
 
 | Factory | Value | Notes |
@@ -39,6 +41,26 @@ Modifiers (each returns a copy): `.optional()` (absent → `ctx.find(ARG)` is em
 `.optionalOr(sender -> value)` (e.g. default to the sender), `.suggests((sender, prefix) -> list)`,
 `.suggests("1", "16", "64")`. Required arguments come before optional ones; a greedy argument is last.
 Argument names match `[a-z0-9_-]+`.
+
+## Flags
+Flags are typed at the **end** of a command, after the positional arguments, with the same syntax as
+action flags: `/ban Steve griefing -silent`.
+
+| Factory | Syntax | Read with |
+|---|---|---|
+| `Flag.of("silent")` | `-silent` (set), `-silent:false` (unset) | `ctx.has(SILENT)` |
+| `Flag.value("days", ArgumentTypes.integer(1, 365))` | `-days:7` | `ctx.find(DAYS)` → `Optional<Integer>` |
+
+Modifiers (each returns a copy): `.aliases("s")` (`-s`), `.permission("bans.silent")`
+(`command-flag-no-permission` otherwise), `.description(text)` (shown in `registry.json`).
+Add them with `.flag(SILENT)` / `.flags(SILENT, DAYS)`; usage shows `[-silent] [-days:<integer>]`.
+
+- Only flags declared on the executed node are recognised; any other `-word` is a normal argument
+  (so `-5` for a number still works). Names match `[a-z][a-z0-9_-]*`.
+- Only **trailing** tokens are flags: in `/ban Steve -silent griefing` the word `-silent` is part of the
+  reason. Trailing flags are removed before a greedy argument is read, so `<reason...>` never contains them.
+- Repeating a flag: the last one wins. A value flag without a value (`-days`) → `command-flag-missing-value`.
+- Tab completion suggests unused flags after `-`, after all positional arguments, and values after `-days:`.
 
 ## Builder
 <!-- snippet:command-builder -->
@@ -69,10 +91,14 @@ ClaudeCommand.builder(this, "example")
                 .description("Ban animation")
                 .permission("claudeexample.ban")                        // + parent permissions
                 .arguments(TARGET, REASON)                              // /example ban <target> [reason...]
+                .flag(SILENT)                                           // ... [-silent]
                 .executes(ctx -> {
                     Player target = ctx.get(TARGET);
                     if (target.equals(ctx.sender())) {
                         ctx.fail("<red>You cannot ban yourself.");    // throws CommandException
+                    }
+                    if (!ctx.has(SILENT)) {                             // /example ban Steve griefing -s
+                        Bukkit.broadcast(ClaudeLib.api().colors().colorize("&c" + target.getName() + " was banned."));
                     }
                     banWithAnimation(target, ctx.get(REASON));
                 }))
@@ -87,6 +113,7 @@ ClaudeCommand.builder(this, "example")
 | `.permission(node)` | required together with all parents' permissions; hidden from help/tab otherwise |
 | `.playerOnly()`, `.consoleOnly()`, `.senders(SenderType)` | default `ANY` |
 | `.argument(arg)`, `.arguments(a, b, ...)` | positional, typed |
+| `.flag(flag)`, `.flags(a, b, ...)` | trailing `-name` / `-name:value` |
 | `.executes(ctx -> ...)` | a node without an executor shows its help |
 | `.cooldownTicks(n)` | per player and node, after a successful run |
 | `.hidden()` | runs, but not shown in help or tab completion |
@@ -94,11 +121,11 @@ ClaudeCommand.builder(this, "example")
 | `.build()` / `.register()` | `register()` = `ClaudeLib.api().commands().register(build())` |
 
 Invalid definitions (no executor and no subcommands, required after optional, greedy not last,
-duplicate argument or subcommand names) throw `IllegalArgumentException` on `build()`.
+duplicate argument, flag or subcommand names) throw `IllegalArgumentException` on `build()`.
 
 ## Context
 `CommandContext ctx`: `sender()`, `player()` (sends `command-players-only` if not a player), `plugin()`,
-`command()`, `label()`, `rawArgs()`, `get(ARG)`, `find(ARG)`, `get("name", Type.class)`,
+`command()`, `label()`, `rawArgs()`, `get(ARG)`, `find(ARG)`, `get("name", Type.class)`, `has(FLAG)`, `find(FLAG)`,
 `reply("<green>text")` (MiniMessage + `&` + hex), `fail("<red>text")` (throws `CommandException`),
 `sendUsage()`, `sendHelp()`. Throw `new CommandException(text)` anywhere in your code to abort with a message.
 Other exceptions are logged by your plugin's logger and the sender gets `command-error`.
@@ -139,8 +166,9 @@ uses `command-invalid-number` from `messages.yml`. Implement `ArgumentType<T>` d
    lacks permission for → `command-no-permission`.
 2. Node without executor → `command-unknown-subcommand` (if a word was given) + help.
 3. Sender type → `command-players-only` / `command-console-only`.
-4. Arguments parsed in order; missing required or extra words → `command-usage`; parse errors → the type's message.
-5. Cooldown → `command-cooldown`, then the executor.
+4. Trailing flags (right to left): permission → `command-flag-no-permission`, value parsed by its type.
+5. Arguments parsed in order; missing required or extra words → `command-usage`; parse errors → the type's message.
+6. Cooldown → `command-cooldown`, then the executor.
 
 ## Messages (`plugins/ClaudeLib/messages.yml`)
 `command-no-permission`, `command-players-only`, `command-console-only`, `command-usage` (`<usage>`),
@@ -148,8 +176,9 @@ uses `command-invalid-number` from `messages.yml`. Implement `ArgumentType<T>` d
 `command-help-entry` (`<usage>`, `<description>`), `command-cooldown` (`<seconds>`), `command-error`,
 `command-invalid-number`, `command-number-out-of-range` (`<min>`, `<max>`), `command-invalid-boolean`,
 `command-player-not-online`, `command-player-unknown`, `command-invalid-world`, `command-invalid-material`,
-`command-invalid-choice` (`<choices>`). `<argument>` and `<input>` are available in every argument error.
+`command-invalid-choice` (`<choices>`), `command-flag-no-permission` (`<flag>`), `command-flag-missing-value`
+(`<flag>`, `<usage>`). `<argument>` (`-name` for flags) and `<input>` are available in every argument error.
 
 ## Verify
 `/claudelib dump-registry` lists every command under `commands` with owner, usage, permission,
-arguments and subcommands.
+arguments, flags and subcommands.

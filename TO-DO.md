@@ -16,7 +16,8 @@
 
 ## Commands (`api.commands()`)
 - [ ] **P1** MockBukkit tests: dispatch to subcommands, alias match, permission inheritance, sender type,
-      required/optional/greedy arguments, defaults, tab completion, cooldown, unregister on plugin disable.
+      required/optional/greedy arguments, defaults, trailing flags (switch, value, alias, permission),
+      tab completion, cooldown, unregister on plugin disable.
 - [ ] **P2** Per-plugin message overrides: let a command (or its owner plugin) supply its own `messages.yml`
       keys for `command-*` messages instead of ClaudeLib's.
 - [ ] **P2** Native Brigadier registration (Paper `LifecycleEvents.COMMANDS`) as an option, so clients get
@@ -24,7 +25,6 @@
 - [ ] **P2** More argument types: `duration` (`1h30m`), `location`/`coordinates`, `entityType`, `sound`,
       `namespacedKey`, comma-separated lists.
 - [ ] **P3** Async suggestions for expensive tab completions (DB-backed names).
-- [ ] **P3** Flags/switches (`-s`, `--silent`) parsed independently of positional arguments.
 - [ ] **P3** Optional YAML aliases/permission overrides for Java-built commands (`plugins/<Plugin>/commands.yml`).
 
 ## Menus

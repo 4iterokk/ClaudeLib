@@ -35,7 +35,7 @@ import org.bukkit.plugin.Plugin;
  * }</pre>
  *
  * A node without an executor shows its help. A node's permission is required together with all its
- * parents' permissions.
+ * parents' permissions. {@link Flag}s ({@code -silent}, {@code -days:7}) are typed at the end.
  */
 public final class ClaudeCommand {
 
@@ -46,6 +46,7 @@ public final class ClaudeCommand {
     private final String permission;
     private final SenderType senders;
     private final List<Argument<?>> arguments;
+    private final List<Flag<?>> flags;
     private final CommandHandler handler;
     private final List<ClaudeCommand> subcommands;
     private final int cooldownTicks;
@@ -60,6 +61,7 @@ public final class ClaudeCommand {
         this.permission = b.permission;
         this.senders = b.senders;
         this.arguments = List.copyOf(b.arguments);
+        this.flags = List.copyOf(b.flags);
         this.handler = b.handler;
         this.subcommands = b.subcommands.stream().map(s -> s.build(owner)).toList();
         this.cooldownTicks = b.cooldownTicks;
@@ -127,6 +129,23 @@ public final class ClaudeCommand {
         return arguments;
     }
 
+    /** @return flags accepted at the end of this node's arguments */
+    public List<Flag<?>> flags() {
+        return flags;
+    }
+
+    /**
+     * Flag of this node by name or alias (without the dash).
+     *
+     * <pre>{@code ban.flag("s").ifPresent(f -> ...); }</pre>
+     *
+     * @param label name or alias
+     * @return the flag
+     */
+    public Optional<Flag<?>> flag(String label) {
+        return flags.stream().filter(f -> f.matches(label)).findFirst();
+    }
+
     /** @return executor; empty for pure parent nodes (they show help) */
     public Optional<CommandHandler> handler() {
         return Optional.ofNullable(handler);
@@ -178,17 +197,22 @@ public final class ClaudeCommand {
     }
 
     /**
-     * Generated argument part of the usage ({@code <target> [rounds]}), or {@link #customUsage()}.
+     * Generated argument part of the usage ({@code <target> [rounds] [-silent]}); {@link #customUsage()}
+     * replaces the positional part, flags are always appended.
      *
      * <pre>{@code String args = cmd.argumentUsage(); }</pre>
      *
      * @return usage
      */
     public String argumentUsage() {
+        List<String> parts = new ArrayList<>();
         if (usage != null) {
-            return usage;
+            parts.add(usage);
+        } else {
+            arguments.forEach(a -> parts.add(a.usage()));
         }
-        return String.join(" ", arguments.stream().map(Argument::usage).toList());
+        flags.forEach(f -> parts.add(f.usage()));
+        return String.join(" ", parts.stream().filter(p -> !p.isEmpty()).toList());
     }
 
     @Override
@@ -209,6 +233,7 @@ public final class ClaudeCommand {
         private String permission;
         private SenderType senders = SenderType.ANY;
         private final List<Argument<?>> arguments = new ArrayList<>();
+        private final List<Flag<?>> flags = new ArrayList<>();
         private CommandHandler handler;
         private final List<Builder> subcommands = new ArrayList<>();
         private int cooldownTicks;
@@ -277,6 +302,25 @@ public final class ClaudeCommand {
         /** @param arguments arguments, in order @return this */
         public Builder arguments(Argument<?>... arguments) {
             Arrays.stream(arguments).forEach(this::argument);
+            return this;
+        }
+
+        /**
+         * Adds a flag, typed at the end of the command: {@code -silent}, {@code -s}, {@code -days:7}.
+         *
+         * <pre>{@code builder.flag(Flag.of("silent").aliases("s")); // /ban Steve griefing -s }</pre>
+         *
+         * @param flag flag
+         * @return this
+         */
+        public Builder flag(Flag<?> flag) {
+            flags.add(Objects.requireNonNull(flag, "flag"));
+            return this;
+        }
+
+        /** @param flags flags @return this */
+        public Builder flags(Flag<?>... flags) {
+            Arrays.stream(flags).forEach(this::flag);
             return this;
         }
 
@@ -349,6 +393,13 @@ public final class ClaudeCommand {
             return new ClaudeCommand(this, root);
         }
 
+        private static List<String> concat(String first, List<String> rest) {
+            List<String> out = new ArrayList<>();
+            out.add(first);
+            out.addAll(rest);
+            return out;
+        }
+
         private void validate() {
             if (handler == null && subcommands.isEmpty()) {
                 throw new IllegalArgumentException("Command '" + name + "' has neither executes(...) nor subcommands");
@@ -368,6 +419,14 @@ public final class ClaudeCommand {
                 } else if (sawOptional) {
                     throw new IllegalArgumentException("Command '" + name + "': required argument " + a.name()
                             + " after an optional one");
+                }
+            }
+            Set<String> flagLabels = new HashSet<>();
+            for (Flag<?> f : flags) {
+                for (String l : concat(f.name(), f.aliases())) {
+                    if (!flagLabels.add(l)) {
+                        throw new IllegalArgumentException("Command '" + name + "': duplicate flag -" + l);
+                    }
                 }
             }
             Set<String> labels = new HashSet<>();

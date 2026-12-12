@@ -205,7 +205,7 @@ Replace `saveDefaultConfig()` / `saveResource(...)` with `ClaudeLib.api().files(
 
 ## Recipe 11 — commands (one style for all plugins)
 `ClaudeCommand.builder(this, "duel").aliases("d").permission("duels.use").subcommand(ClaudeCommand.sub("challenge").playerOnly().argument(TARGET).argument(ROUNDS).executes(ctx -> challenge(ctx.player(), ctx.get(TARGET), ctx.get(ROUNDS)))).register()`
-with `static final Argument<Player> TARGET = Argument.player("target")`, `Argument.integer("rounds", 1, 10).optional(3)`. No `plugin.yml` `commands:` entry. Help, usage, permission/sender checks, parse errors, cooldowns and tab completion are generated (`command-*` in ClaudeLib's `messages.yml`). Abort with `ctx.fail("<red>...")`. See [COMMANDS.md](COMMANDS.md).
+with `static final Argument<Player> TARGET = Argument.player("target")`, `Argument.integer("rounds", 1, 10).optional(3)`. No `plugin.yml` `commands:` entry. Help, usage, permission/sender checks, parse errors, cooldowns and tab completion are generated (`command-*` in ClaudeLib's `messages.yml`). Trailing flags: `.flag(Flag.of("silent").aliases("s"))` → `/ban Steve griefing -s`, `ctx.has(SILENT)`; value flags `Flag.value("days", ArgumentTypes.integer())` → `-days:7`. Abort with `ctx.fail("<red>...")`. See [COMMANDS.md](COMMANDS.md).
 
 ## Menu keys
 
