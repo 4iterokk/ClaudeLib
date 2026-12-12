@@ -21,6 +21,8 @@ items:
   they ever leak, inventory changes from click handlers are deferred a tick.
 - **Complete** — requirements, 22 built-in actions (boss bars, titles, sounds, effects...) with flags and delay/chance modifiers, MiniMessage + legacy + hex colours (mixed, cached),
   PlaceholderAPI, pagination, live updates, opening animations, `[back]` history, dynamic open commands, Vault.
+- **Commands** — one `ClaudeCommand` builder for every plugin: subcommands, typed arguments,
+  permissions, generated help/usage, tab completion and cooldowns ([COMMANDS.md](docs/COMMANDS.md)).
 - **Extensible** — register your own actions, requirement types, placeholders and pagination sources.
 - **Agent-friendly** — [AGENT_GUIDE.md](docs/AGENT_GUIDE.md), JSON Schema, precise
   `file:line path: message (hint)` errors, `/claudelib validate` and `/claudelib dump-registry`.
@@ -45,4 +47,6 @@ starts a Paper 1.21.4 test server with ClaudeLib and the example plugin.
 ## Docs
 
 [Agent guide](docs/AGENT_GUIDE.md) · [Syntax](docs/SYNTAX.md) · [Actions](docs/ACTIONS.md) ·
-[Requirements](docs/REQUIREMENTS.md) · [Recipes](docs/RECIPES.md) · [Schema](schema/menu.schema.json)
+[Requirements](docs/REQUIREMENTS.md) · [Recipes](docs/RECIPES.md) · [Commands](docs/COMMANDS.md) · [Schema](schema/menu.schema.json)
+
+Working on ClaudeLib itself: [AGENTS.md](AGENTS.md) (spec, read first) · [TO-DO.md](TO-DO.md) (open tasks)

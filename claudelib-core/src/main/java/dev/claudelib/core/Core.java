@@ -6,6 +6,7 @@ import dev.claudelib.api.placeholder.PlaceholderRegistry;
 import dev.claudelib.core.action.ActionRegistryImpl;
 import dev.claudelib.core.action.BuiltinActions;
 import dev.claudelib.core.action.Displays;
+import dev.claudelib.core.command.CommandServiceImpl;
 import dev.claudelib.core.config.CoreConfig;
 import dev.claudelib.core.config.Messages;
 import dev.claudelib.core.file.FileUpdaterImpl;
@@ -55,6 +56,7 @@ public final class Core implements ClaudeLibApi {
     private final HologramServiceImpl holograms;
     private final ParticleServiceImpl particles;
     private final FileUpdaterImpl files = FileUpdaterImpl.INSTANCE;
+    private final CommandServiceImpl commands;
 
     public Core(JavaPlugin plugin, CoreConfig config, Messages messages) {
         this.plugin = plugin;
@@ -72,6 +74,7 @@ public final class Core implements ClaudeLibApi {
         this.menus = new MenuServiceImpl(this);
         this.holograms = new HologramServiceImpl(this);
         this.particles = new ParticleServiceImpl(this);
+        this.commands = new CommandServiceImpl(this);
         BuiltinActions.register(this);
         BuiltinRequirements.register(this);
     }
@@ -85,6 +88,7 @@ public final class Core implements ClaudeLibApi {
         sources.raw().removeAll(owner);
         holograms.removeAll(owner);
         particles.unload(owner);
+        commands.unregisterAll(owner);
     }
 
     public void reloadConfig(CoreConfig config, Messages messages) {
@@ -198,5 +202,10 @@ public final class Core implements ClaudeLibApi {
     @Override
     public FileUpdaterImpl files() {
         return files;
+    }
+
+    @Override
+    public CommandServiceImpl commands() {
+        return commands;
     }
 }

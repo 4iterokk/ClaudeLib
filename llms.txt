@@ -7,6 +7,8 @@
 
 ## Docs
 
+- [AGENTS.md](AGENTS.md): project spec and rules for agents working on ClaudeLib itself; open work in [TO-DO.md](TO-DO.md).
+
 - [Agent guide](docs/AGENT_GUIDE.md): dependency setup, 5 copy-paste recipes, all keys, common mistakes. Start here.
 - [YAML syntax](docs/SYNTAX.md): every menu and item key, requirement blocks, placeholders, pagination, animations, errors.
 - [Actions](docs/ACTIONS.md): `[type] args -flag:value` lines, modifiers, flags, escaping, custom `ActionType`s, running actions outside menus (`ActionScript`).
@@ -14,13 +16,14 @@
 - [Recipes](docs/RECIPES.md): confirm dialogs, paginated lists, tabs, shops, live items.
 - [Holograms](docs/HOLOGRAMS.md): `ClaudeLib.api().holograms()` with ARMOR_STAND, DISPLAY and PACKET (packetevents) backends, clicks, per-viewer text.
 - [Particles](docs/PARTICLES.md): `ClaudeLib.api().particles()` effects, shapes, tick-based animations and presets (ban, kick, freeze, ...) with BUKKIT and async PACKET (packetevents) backends.
+- [Commands](docs/COMMANDS.md): `ClaudeCommand.builder(plugin, name)` — one command style for all plugins: subcommands, typed arguments, permissions, help/usage, tab completion, cooldowns.
 - [File updater](docs/FILES.md): `ClaudeLib.api().files().update(plugin, "config.yml")` adds keys missing from config/messages/menu YAML files on disk, keeping user values and comments.
 
 ## Machine-readable
 
 - [schema/menu.schema.json](schema/menu.schema.json): JSON Schema (draft 2020-12) for menu files.
 - `/claudelib validate <plugin:menu|file>`: errors with file, line, YAML path and hints.
-- `/claudelib dump-registry`: writes plugins/ClaudeLib/registry.json with every registered action, requirement, placeholder, item source, menu, hologram and named particle animation.
+- `/claudelib dump-registry`: writes plugins/ClaudeLib/registry.json with every registered action, requirement, placeholder, item source, menu, command, hologram and named particle animation.
 
 ## Code
 
