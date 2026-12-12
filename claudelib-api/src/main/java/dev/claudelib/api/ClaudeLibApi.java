@@ -1,6 +1,7 @@
 package dev.claudelib.api;
 
 import dev.claudelib.api.action.ActionRegistry;
+import dev.claudelib.api.command.CommandService;
 import dev.claudelib.api.file.FileUpdater;
 import dev.claudelib.api.hologram.HologramService;
 import dev.claudelib.api.item.ItemSourceRegistry;
@@ -80,4 +81,16 @@ public interface ClaudeLibApi {
      * @return the file updater
      */
     FileUpdater files();
+
+    /**
+     * Fluent command builder registration: subcommands, typed arguments, permissions, tab completion,
+     * help and usage in one style for every plugin.
+     *
+     * <pre>{@code
+     * ClaudeCommand.builder(this, "spawn").playerOnly().executes(ctx -> spawn(ctx.player())).register();
+     * }</pre>
+     *
+     * @return the command service
+     */
+    CommandService commands();
 }

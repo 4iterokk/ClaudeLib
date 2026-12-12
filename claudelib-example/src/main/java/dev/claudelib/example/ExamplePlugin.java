@@ -6,6 +6,11 @@ import dev.claudelib.api.action.ActionArgs;
 import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionScript;
 import dev.claudelib.api.action.ActionType;
+import dev.claudelib.api.command.Argument;
+import dev.claudelib.api.command.ArgumentParseException;
+import dev.claudelib.api.command.ArgumentType;
+import dev.claudelib.api.command.ArgumentTypes;
+import dev.claudelib.api.command.ClaudeCommand;
 import dev.claudelib.api.file.FileUpdater;
 import dev.claudelib.api.file.UpdateOptions;
 import dev.claudelib.api.hologram.Hologram;
@@ -36,6 +41,7 @@ import dev.claudelib.api.text.Colorizer;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.key.Key;
@@ -46,8 +52,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -90,6 +94,7 @@ public final class ExamplePlugin extends JavaPlugin {
         registerExtensions();
         loadMenus();
         registerConfirmMenu();
+        registerCommands();
     }
 
     private void updateFiles() {
@@ -226,47 +231,93 @@ public final class ExamplePlugin extends JavaPlugin {
         // @end
     }
 
-    @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!(sender instanceof Player player)) {
-            return true;
-        }
-        if (args.length > 0 && args[0].equalsIgnoreCase("holograms")) {
-            spawnHolograms(player.getLocation().add(0, 2.5, 0));
-            return true;
-        }
-        if (args.length > 0 && args[0].equalsIgnoreCase("particles")) {
-            particles(player);
-            return true;
-        }
-        if (args.length > 1 && args[0].equalsIgnoreCase("ban")) {
-            Player target = Bukkit.getPlayerExact(args[1]);
-            if (target != null) {
-                banWithAnimation(target, "Banned by " + player.getName());
-            }
-            return true;
-        }
-        if (args.length > 0 && args[0].equalsIgnoreCase("coins")) {
-            coins.merge(player.getUniqueId(), 25, Integer::sum);
-            // @snippet:colors
-            Colorizer colors = ClaudeLib.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
-            player.sendMessage(colors.colorize("&#0098FFYou have <bold>" + coins.get(player.getUniqueId()) + "</bold> &6coins"));
-            player.sendMessage(colors.colorize(player, "&7Balance: &a%vault_eco_balance%"));   // + PlaceholderAPI
-            String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");   // "§x§0§0§9§8§f§fCoins"
-            // @end
-            getLogger().fine(scoreboardTitle);
-            // @snippet:action-script-run
-            coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
-            // one-off lines:
-            ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
-            // @end
-            return true;
-        }
-        confirm(player, "reset coins", () -> {
-            coins.remove(player.getUniqueId());
-            player.sendMessage("Coins reset.");
-        });
-        return true;
+    // @snippet:command-arguments
+    static final Argument<Player> TARGET = Argument.player("target");
+    static final Argument<Integer> AMOUNT = Argument.integer("amount", 1, 1000).optional(25);
+    static final Argument<String> REASON = Argument.greedyString("reason").optional("Banned by an operator");
+    // @end
+
+    private void registerCommands() {
+        // @snippet:command-builder
+        ClaudeCommand.builder(this, "example")
+                .aliases("ex")
+                .description("ClaudeLib demo")
+                .playerOnly()
+                .executes(ctx -> confirm(ctx.player(), "reset coins", () -> {   // plain /example
+                    coins.remove(ctx.player().getUniqueId());
+                    ctx.reply("<gray>Coins reset.");
+                }))
+                .subcommand(ClaudeCommand.sub("coins")
+                        .description("Add coins")
+                        .playerOnly()
+                        .argument(AMOUNT)                                       // /example coins [amount]
+                        .cooldownTicks(20)
+                        .executes(ctx -> giveCoins(ctx.player(), ctx.get(AMOUNT))))
+                .subcommand(ClaudeCommand.sub("holograms")
+                        .description("Hologram demo")
+                        .playerOnly()
+                        .executes(ctx -> spawnHolograms(ctx.player().getLocation().add(0, 2.5, 0))))
+                .subcommand(ClaudeCommand.sub("particles")
+                        .description("Particle demo")
+                        .playerOnly()
+                        .executes(ctx -> particles(ctx.player())))
+                .subcommand(ClaudeCommand.sub("ban")
+                        .description("Ban animation")
+                        .permission("claudeexample.ban")                        // + parent permissions
+                        .arguments(TARGET, REASON)                              // /example ban <target> [reason...]
+                        .executes(ctx -> {
+                            Player target = ctx.get(TARGET);
+                            if (target.equals(ctx.sender())) {
+                                ctx.fail("<red>You cannot ban yourself.");    // throws CommandException
+                            }
+                            banWithAnimation(target, ctx.get(REASON));
+                        }))
+                .register();                                                    // no plugin.yml entry needed
+        // @end
+        registerWarpCommand();
+    }
+
+    private void registerWarpCommand() {
+        // @snippet:command-custom-type
+        ArgumentType<Warp> warpType = ArgumentTypes.of("warp",
+                (sender, input) -> {
+                    Warp warp = warps.get(input.toLowerCase(Locale.ROOT));
+                    if (warp == null) {
+                        throw new ArgumentParseException("<red>No warp named <white>" + input);
+                    }
+                    return warp;
+                },
+                (sender, prefix) -> List.copyOf(warps.keySet()));               // filtered by prefix for you
+        Argument<Warp> warpArg = Argument.of("warp", warpType);
+
+        ClaudeCommand.builder(this, "exwarp")
+                .description("Teleport to a warp")
+                .permission("claudeexample.warp")
+                .playerOnly()
+                .argument(warpArg)
+                .executes(ctx -> {
+                    Warp warp = ctx.get(warpArg);
+                    ctx.player().teleport(warp.location());
+                    ctx.reply("<green>Teleported to " + warp.name());
+                })
+                .register();
+        // @end
+    }
+
+    private void giveCoins(Player player, int amount) {
+        coins.merge(player.getUniqueId(), amount, Integer::sum);
+        // @snippet:colors
+        Colorizer colors = ClaudeLib.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
+        player.sendMessage(colors.colorize("&#0098FFYou have <bold>" + coins.get(player.getUniqueId()) + "</bold> &6coins"));
+        player.sendMessage(colors.colorize(player, "&7Balance: &a%vault_eco_balance%"));   // + PlaceholderAPI
+        String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");   // "§x§0§0§9§8§f§fCoins"
+        // @end
+        getLogger().fine(scoreboardTitle);
+        // @snippet:action-script-run
+        coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
+        // one-off lines:
+        ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
+        // @end
     }
 
     /** Spawns one hologram of every type next to {@code at}. */

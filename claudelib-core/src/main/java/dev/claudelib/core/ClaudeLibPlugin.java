@@ -46,6 +46,7 @@ public class ClaudeLibPlugin extends JavaPlugin {
             core.holograms().shutdown();
             core.particles().shutdown();
             core.menus().commands().unregisterAll();
+            core.commands().unregisterAll();
             core.displays().clear();
         }
         Bukkit.getServicesManager().unregisterAll(this);

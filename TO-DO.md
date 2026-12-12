@@ -4,7 +4,7 @@
 > Take a task, finish it in one Conventional Commit, then tick it (`[x]`) or remove it here in the same commit.
 > Priority: **P1** = next, **P2** = soon, **P3** = nice to have.
 
-## Done (milestones M1–M6, releases up to 1.9)
+## Done (milestones M1–M6, releases up to 1.10)
 - [x] M1 Skeleton: Gradle multi-module, `plugin.yml`, run-paper, CI, public API.
 - [x] M2 Static menus: YAML parser with line numbers, item renderer, safety listeners, `/claudelib open|reload`.
 - [x] M3 Logic: text pipeline (placeholders, PAPI, MiniMessage/legacy/hex, escaping), action and requirement engines.
@@ -12,6 +12,7 @@
 - [x] M5 Agent kit: docs, `AGENT_GUIDE.md`, `llms.txt`, JSON Schema, `validate`, `dump-registry`, snippet test.
 - [x] M6 Hardening: safety tests, clean reload with open menus, `config.yml` / `messages.yml`.
 - [x] Colorizer API (1.5), holograms (1.6), particles (1.7), file updater (1.9).
+- [x] Command builder API `api.commands()` / `ClaudeCommand` (1.10).
 
 ## Commands (`api.commands()`)
 - [ ] **P1** MockBukkit tests: dispatch to subcommands, alias match, permission inheritance, sender type,

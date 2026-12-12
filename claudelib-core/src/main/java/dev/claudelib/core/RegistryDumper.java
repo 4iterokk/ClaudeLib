@@ -6,6 +6,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionType;
+import dev.claudelib.api.command.Argument;
+import dev.claudelib.api.command.ClaudeCommand;
 import dev.claudelib.api.hologram.Hologram;
 import dev.claudelib.api.hologram.HologramType;
 import dev.claudelib.api.particle.ParticleBackend;
@@ -59,6 +61,11 @@ public final class RegistryDumper {
             menus.add(o);
         });
         root.add("menus", menus);
+        JsonArray commands = new JsonArray();
+        core.commands().all().stream()
+                .sorted(Comparator.comparing((ClaudeCommand c) -> c.owner().getName()).thenComparing(ClaudeCommand::name))
+                .forEach(c -> commands.add(command(c, "/" + c.name())));
+        root.add("commands", commands);
         JsonArray holograms = new JsonArray();
         core.holograms().all().stream()
                 .sorted(Comparator.comparing((Hologram h) -> h.owner().getName())
@@ -118,6 +125,36 @@ public final class RegistryDumper {
         Files.createDirectories(out.getParent());
         Files.writeString(out, gson.toJson(dump(core)), StandardCharsets.UTF_8);
         return out;
+    }
+
+    private static JsonObject command(ClaudeCommand c, String path) {
+        JsonObject o = new JsonObject();
+        o.addProperty("name", c.name());
+        o.addProperty("owner", c.owner().getName());
+        String args = c.argumentUsage();
+        o.addProperty("usage", c.handler().isPresent() ? (args.isEmpty() ? path : path + " " + args) : path + " ...");
+        o.addProperty("description", c.description());
+        o.addProperty("permission", c.permission().orElse(""));
+        o.addProperty("senders", c.senders().name().toLowerCase(java.util.Locale.ROOT));
+        JsonArray aliases = new JsonArray();
+        c.aliases().forEach(aliases::add);
+        o.add("aliases", aliases);
+        JsonArray arguments = new JsonArray();
+        for (Argument<?> a : c.arguments()) {
+            JsonObject ao = new JsonObject();
+            ao.addProperty("name", a.name());
+            ao.addProperty("type", a.type().name());
+            ao.addProperty("optional", a.isOptional());
+            arguments.add(ao);
+        }
+        o.add("arguments", arguments);
+        if (c.cooldownTicks() > 0) {
+            o.addProperty("cooldown_ticks", c.cooldownTicks());
+        }
+        JsonArray subs = new JsonArray();
+        c.subcommands().forEach(s -> subs.add(command(s, path + " " + s.name())));
+        o.add("subcommands", subs);
+        return o;
     }
 
     private static JsonArray actions(Core core) {

@@ -38,3 +38,23 @@ debug: |-
    <gray>state: <white><state></white>
    <gray>args: <white><args></white>
    <gray>history: <white><history></white>
+
+# Commands built with ClaudeCommand (all plugins using ClaudeLib). No <prefix> by default: they belong
+# to other plugins. <argument> and <input> are available in every invalid-*/argument message.
+command-no-permission: "<red>You do not have permission to use this command."
+command-players-only: "<red>Only players can use this command."
+command-console-only: "<red>This command can only be used from the console."
+command-usage: "<red>Usage: <gray><usage>"
+command-unknown-subcommand: "<red>Unknown subcommand <white><input></white>."
+command-help-header: "<gold><command> <dark_gray>- <gray><description>"
+command-help-entry: " <yellow><usage> <dark_gray>- <gray><description>"
+command-cooldown: "<red>Please wait <white><seconds>s</white> before using this again."
+command-error: "<red>An internal error occurred while running this command."
+command-invalid-number: "<red><white><input></white> is not a valid number."
+command-number-out-of-range: "<red><argument> must be between <white><min></white> and <white><max></white> (got <white><input></white>)."
+command-invalid-boolean: "<red><white><input></white> is not true or false."
+command-player-not-online: "<red>Player <white><input></white> is not online."
+command-player-unknown: "<red>Player <white><input></white> has never joined this server."
+command-invalid-world: "<red>World <white><input></white> does not exist."
+command-invalid-material: "<red>Unknown material <white><input></white>."
+command-invalid-choice: "<red><white><input></white> is not valid. Options: <white><choices>"

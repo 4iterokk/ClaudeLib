@@ -5,7 +5,10 @@ api-version: '1.21.4'
 description: Example plugin showing how to use ClaudeLib.
 depend: [ClaudeLib]
 
-commands:
-  example:
-    description: "/example — confirm menu demo, /example coins — +25 coins, /example holograms — hologram demo, /example particles — particle demo, /example ban <player> — ban animation"
-    usage: /example [coins|holograms|particles|ban <player>]
+# Commands are registered with ClaudeLib's ClaudeCommand builder (see ExamplePlugin#registerCommands),
+# so there is no commands: section here.
+permissions:
+  claudeexample.ban:
+    default: op
+  claudeexample.warp:
+    default: true

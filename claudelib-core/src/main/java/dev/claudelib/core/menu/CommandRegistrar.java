@@ -4,6 +4,7 @@ import dev.claudelib.api.menu.MenuDefinition;
 import dev.claudelib.api.menu.MenuId;
 import dev.claudelib.core.Core;
 import dev.claudelib.core.action.BuiltinActions;
+import dev.claudelib.core.command.CommandMaps;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -52,25 +53,8 @@ public final class CommandRegistrar {
         if (list == null) {
             return;
         }
-        CommandMap map = Bukkit.getCommandMap();
-        Map<String, Command> known = map.getKnownCommands();
         for (MenuCommand cmd : list) {
-            // Some forks (e.g. Leaf) return a map whose iterators don't support remove(),
-            // so collect the keys first and remove them via Map#remove.
-            List<String> keys = new ArrayList<>();
-            for (Map.Entry<String, Command> e : known.entrySet()) {
-                if (e.getValue() == cmd) {
-                    keys.add(e.getKey());
-                }
-            }
-            for (String key : keys) {
-                try {
-                    known.remove(key, cmd);
-                } catch (UnsupportedOperationException ex) {
-                    core.plugin().getLogger().fine("Could not remove command /" + key + ": " + ex);
-                }
-            }
-            cmd.unregister(map);
+            CommandMaps.remove(cmd, core.plugin().getLogger());
         }
         scheduleSync();
     }

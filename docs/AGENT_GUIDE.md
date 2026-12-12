@@ -2,7 +2,7 @@
 
 > Paste this file into another project's `AGENTS.md` / `CLAUDE.md` (or link it) so coding agents can build menus
 > with ClaudeLib without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
-> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md), [PARTICLES.md](PARTICLES.md), [FILES.md](FILES.md).
+> [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md), [PARTICLES.md](PARTICLES.md), [FILES.md](FILES.md), [COMMANDS.md](COMMANDS.md).
 
 ## What it is
 ClaudeLib is a **Paper 1.21.4+** library plugin that gives every plugin one standard menu (GUI)
@@ -29,7 +29,7 @@ In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put
 ## Mental model
 | Thing | Where | Notes |
 |---|---|---|
-| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()`, `particles()`, `files()` |
+| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()`, `particles()`, `files()`, `commands()` |
 | `MenuId` | `plugin:id` | `MenuId.of(this, "kits")` → `yourplugin:kits` (plugin name lower-cased) |
 | `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
 | `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
@@ -42,7 +42,6 @@ Your extensions are namespaced by your plugin name: action `heal` from `ClaudeEx
 `type: claudeexample:has coins`, item source `warps` as `source: claudeexample:warps`. Everything you register is removed automatically when your plugin disables.
 
 ## Recipe 1 — load YAML menus
-
 <!-- snippet:load-yaml -->
 ```java
 saveResource("menus/main.yml", false);
@@ -65,7 +64,6 @@ items:
 ```
 
 ## Recipe 2 — open with context
-
 <!-- snippet:context-keys -->
 ```java
 /** Context keys used by the example menus. */
@@ -90,7 +88,6 @@ ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
 opens next tick), `DENIED` (open requirement failed) or `CANCELLED` (`MenuOpenEvent` cancelled).
 
 ## Recipe 3 — Java builder
-
 <!-- snippet:java-builder -->
 ```java
 MenuDefinition confirm = Menu.builder(this, "confirm")
@@ -115,7 +112,6 @@ Builder methods mirror YAML keys in camelCase; the only alias is `display_name` 
 `ctx.session()` throws if there is no session (only during open-requirement deny actions).
 
 ## Recipe 4 — custom action, requirement, placeholder
-
 <!-- snippet:extend -->
 ```java
 ClaudeLibApi api = ClaudeLib.api();
@@ -143,7 +139,6 @@ from a factory for bad YAML (becomes a load error with file and line).
 For flags (`-amount:5 -silent`) register an `ActionType` (see `docs/ACTIONS.md`) and read `ctx.args()`.
 
 ## Recipe 6 — run actions outside menus
-
 `ActionScript coinReward = api.actions().compile(this, lines)` once (problems in `errors()`), then:
 <!-- snippet:action-script-run -->
 ```java
@@ -153,7 +148,6 @@ ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
 ```
 
 ## Recipe 5 — paginated list
-
 <!-- snippet:item-source -->
 ```java
 // YAML: pagination: { slots: "10-16,19-25,28-34", source: claudeexample:warps }
@@ -208,6 +202,10 @@ Backend `AUTO` = `PACKET` (packetevents; frames rendered **async**, so never tou
 ## Recipe 10 — auto-update config files
 Replace `saveDefaultConfig()` / `saveResource(...)` with `ClaudeLib.api().files().update(this, "config.yml")`, then `reloadConfig()`: creates the file, or adds keys (with comments) that exist in the jar copy but not on disk; user values are never changed, the file is only rewritten when something is missing (old copy → `config.yml.bak`).
 `UpdateOptions.builder().ignore("items").removeObsolete(true).versionKey("config-version").build()` — `ignore` user-managed sections (menu `items`, custom message lists). Call before loading the file, in `onEnable` and your reload command. See [FILES.md](FILES.md).
+
+## Recipe 11 — commands (one style for all plugins)
+`ClaudeCommand.builder(this, "duel").aliases("d").permission("duels.use").subcommand(ClaudeCommand.sub("challenge").playerOnly().argument(TARGET).argument(ROUNDS).executes(ctx -> challenge(ctx.player(), ctx.get(TARGET), ctx.get(ROUNDS)))).register()`
+with `static final Argument<Player> TARGET = Argument.player("target")`, `Argument.integer("rounds", 1, 10).optional(3)`. No `plugin.yml` `commands:` entry. Help, usage, permission/sender checks, parse errors, cooldowns and tab completion are generated (`command-*` in ClaudeLib's `messages.yml`). Abort with `ctx.fail("<red>...")`. See [COMMANDS.md](COMMANDS.md).
 
 ## Menu keys
 
@@ -288,11 +286,12 @@ its values keep their colours (MiniMessage or legacy `&`).
 9. **Blocking I/O in an `ItemSource` or placeholder** — they run on the main thread every render.
 10. **`[op]`** is disabled unless `allow-op-action: true` in `plugins/ClaudeLib/config.yml`.
 11. **Text that looks like a flag** — `[message] -all done` treats `-all` as a flag; write `\-all`.
+12. **Raw `CommandExecutor`s / `plugin.yml` commands** — use `ClaudeCommand` so every plugin handles commands the same way.
 
 ## Verify your work
 - `/claudelib validate yourplugin:menu` or `/claudelib validate YourPlugin/menus/x.yml` — every
   error/warning with `file:line path: message (hint)`.
 - `/claudelib dump-registry` → `plugins/ClaudeLib/registry.json`: all actions, requirement types,
-  placeholders, item sources, menus and YAML keys currently registered.
+  placeholders, item sources, menus, commands and YAML keys currently registered.
 - `/claudelib open yourplugin:menu [player] [args...]`, `/claudelib debug <player>`, `/claudelib reload [plugin]`;
   offline: validate YAML against `schema/menu.schema.json` (add the `yaml-language-server` comment).
