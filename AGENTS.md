@@ -1,11 +1,12 @@
-# CLAUDE.md — ClaudeLib
+# AGENTS.md — ClaudeLib
 
-> Build plan and working rules for **ClaudeLib**: a Paper **1.21.4+** library plugin that standardizes
-> menu (GUI) syntax and makes creating, opening and handling inventory menus simple, both from
-> YAML (DeluxeMenus-like) and from a fluent Java API.
+> **Read this file first.** Project specification and working rules for **ClaudeLib**: a Paper
+> **1.21.4+** library plugin that standardizes menu (GUI) syntax and command handling for all of the
+> owner's plugins. Menus come from YAML (DeluxeMenus-like) or a fluent Java API; commands come from a
+> fluent Java builder. It also ships colours, holograms, particles and a config file updater.
 >
-> This file is for coding agents working **on** ClaudeLib. The API guide for agents working **with**
-> ClaudeLib (in other plugins) lives in `docs/AGENT_GUIDE.md` (see §9).
+> This file is for coding agents working **on** ClaudeLib. Open work is tracked in [`TO-DO.md`](TO-DO.md).
+> The API guide for agents working **with** ClaudeLib (in other plugins) lives in `docs/AGENT_GUIDE.md` (see §9).
 
 ---
 
@@ -19,7 +20,9 @@
    immutable `MenuDefinition`.
 3. **Safe by default**: no item duplication / theft from menus, ever (see §7).
 4. **Extensible**: other plugins register custom actions, requirements, placeholders and item sources.
-5. **Agent-friendly**: small, predictable API surface, JSON Schema for YAML, machine-readable
+5. **One command style**: every plugin builds its commands with the same `ClaudeCommand` builder
+   (subcommands, typed arguments, permissions, tab completion, help/usage messages) — see §5.6.
+6. **Agent-friendly**: small, predictable API surface, JSON Schema for YAML, machine-readable
    registry dump, validation command with precise error paths, copy-paste recipes (see §9).
 
 ### Non-goals (v1)
@@ -48,7 +51,7 @@ claudelib/
 ├─ claudelib-api/      # public API only: interfaces, records, events, builders. No Paper impl code.
 ├─ claudelib-core/     # implementation + the actual plugin (plugin.yml, listeners, commands)
 ├─ claudelib-example/  # tiny example plugin that depends on ClaudeLib (used in docs + tests)
-├─ docs/               # AGENT_GUIDE.md, SYNTAX.md, ACTIONS.md, REQUIREMENTS.md, RECIPES.md
+├─ docs/               # AGENT_GUIDE.md, SYNTAX.md, ACTIONS.md, REQUIREMENTS.md, RECIPES.md, COMMANDS.md, HOLOGRAMS.md, PARTICLES.md, FILES.md
 └─ schema/menu.schema.json
 ```
 - Consumers use `compileOnly("dev.claudelib:claudelib-api:<ver>")` and `depend: [ClaudeLib]` in their `plugin.yml`.
@@ -97,6 +100,11 @@ YAML file ──► MenuParser ──► MenuDefinition (immutable) ◄── Me
 | `PlaceholderProvider` | Resolves `{namespace:key}` placeholders with menu context |
 | `ItemSource` | Supplies dynamic items for paginated slots |
 | Events | `MenuOpenEvent` (cancellable), `MenuClickEvent` (cancellable), `MenuCloseEvent`, `MenuReloadEvent` |
+| `CommandService` / `ClaudeCommand` | `api.commands()`: fluent command builder (§5.6) |
+| `Colorizer` | `api.colors()`: MiniMessage + legacy + hex colours anywhere (`docs/SYNTAX.md`) |
+| `HologramService` | `api.holograms()`: armor stand / display / packet holograms (`docs/HOLOGRAMS.md`) |
+| `ParticleService` | `api.particles()`: effects, shapes, animations (`docs/PARTICLES.md`) |
+| `FileUpdater` | `api.files()`: adds missing keys to YAML files on disk (`docs/FILES.md`) |
 
 ### Rules
 - `MenuDefinition` and everything inside it are **immutable** (records / unmodifiable collections). All per-player state lives in `MenuSession`.
@@ -309,7 +317,7 @@ Built-in types: `has permission`, `!has permission`, `string equals`, `string eq
 
 ---
 
-## 5. Java API (target shape)
+## 5. Java API
 
 ### 5.1 Load YAML menus from another plugin
 ```java
@@ -377,6 +385,33 @@ api.items().registerSource(this, "kits", ctx -> kits.all().stream()
 - Methods return `Result`-style objects or throw documented unchecked exceptions (`MenuNotFoundException`, `MenuParseException`). No silent `null` returns; use `Optional`.
 - Nothing in `claudelib-api` references `claudelib-core`. Breaking changes to `claudelib-api` require a major version bump and an entry in `CHANGELOG.md`.
 
+### 5.6 Commands
+All commands of plugins built on ClaudeLib use one builder; never write raw `CommandExecutor`s or
+`plugin.yml` `commands:` entries for them. Full reference: `docs/COMMANDS.md`.
+```java
+static final Argument<Player> TARGET = Argument.player("target");
+static final Argument<Integer> ROUNDS = Argument.integer("rounds", 1, 10).optional(3);
+
+ClaudeCommand.builder(this, "duel")
+        .aliases("d")
+        .description("Duel commands")
+        .permission("duels.use")
+        .subcommand(ClaudeCommand.sub("challenge")
+                .playerOnly()
+                .argument(TARGET)
+                .argument(ROUNDS)
+                .executes(ctx -> duels.challenge(ctx.player(), ctx.get(TARGET), ctx.get(ROUNDS))))
+        .subcommand(ClaudeCommand.sub("accept").playerOnly().executes(ctx -> duels.accept(ctx.player())))
+        .register();
+```
+- Registered dynamically through the CommandMap (fallback prefix = owning plugin name); unregistered
+  when the owning plugin disables.
+- Auto help (node without executor), usage (`/duel challenge <target> [rounds]`), permission and
+  sender checks, argument parsing errors and cooldowns use ClaudeLib's `messages.yml` (`command-*` keys).
+- Permission of a node is required together with the permissions of all its parents; nodes the sender
+  cannot use are hidden from help and tab completion.
+- Executors run on the main thread; `CommandException` (`ctx.fail("<red>...")`) sends its text to the sender.
+
 ---
 
 ## 6. Plugin-side features
@@ -385,7 +420,7 @@ api.items().registerSource(this, "kits", ctx -> kits.all().stream()
 - `/claudelib open <menu> [player] [args…]`
 - `/claudelib list [plugin]`
 - `/claudelib validate <plugin:menu|file>` — parse and print all errors/warnings with YAML path and line.
-- `/claudelib dump-registry` — writes `plugins/ClaudeLib/registry.json` (all actions, requirements, placeholders, item sources with their arguments and owning plugin). For agents and docs.
+- `/claudelib dump-registry` — writes `plugins/ClaudeLib/registry.json` (all actions, requirements, placeholders, item sources, menus, commands, holograms and particle animations with their arguments and owning plugin). For agents and docs.
 - `/claudelib debug <player>` — show session state (menu, page, state vars, history).
 - Permissions: `claudelib.admin`, `claudelib.command.<sub>`.
 - `config.yml`: `allow-op-action`, `default-text-format`, `click-cooldown-ticks` (global anti-spam, default 2), `reopen-on-reload`, `debug`.
@@ -419,7 +454,7 @@ api.items().registerSource(this, "kits", ctx -> kits.all().stream()
 
 Agents in **other** plugins must be able to use ClaudeLib correctly without reading its source.
 
-1. **`docs/AGENT_GUIDE.md`** (≤ 300 lines): what ClaudeLib is, how to add the dependency, the 5 most common tasks as copy-paste recipes (load YAML menus, open with context, Java builder, custom action, paginated list), full list of action/requirement/placeholder keys in tables, and a "common mistakes" section. Written so it can be pasted into another project's `CLAUDE.md`.
+1. **`docs/AGENT_GUIDE.md`** (≤ 300 lines): what ClaudeLib is, how to add the dependency, the 5 most common tasks as copy-paste recipes (load YAML menus, open with context, Java builder, custom action, paginated list), full list of action/requirement/placeholder keys in tables, and a "common mistakes" section. Written so it can be pasted into another project's `AGENTS.md` / `CLAUDE.md`.
 2. **`docs/SYNTAX.md`, `ACTIONS.md`, `REQUIREMENTS.md`, `RECIPES.md`** — full human references.
 3. **`schema/menu.schema.json`** (JSON Schema draft 2020-12) — agents and IDEs (YAML language server: `# yaml-language-server: $schema=…`) validate menus offline.
 4. **`llms.txt`** at repo root — short index linking the docs above.
@@ -429,45 +464,10 @@ Agents in **other** plugins must be able to use ClaudeLib correctly without read
 
 ---
 
-## 10. Work breakdown and model assignment
+## 10. Rules for agents working in this repo
 
-Lead/orchestrator: **Opus 5.5, medium effort**. Delegate to subagents as below; the lead reviews and integrates.
-
-| # | Task | Model |
-|---|---|---|
-| 1 | Gradle multi-module setup, plugin.yml, run-paper, CI config | Sonnet 5.5 medium |
-| 2 | Public API design (`claudelib-api` interfaces, records, events, builders) | **Opus 5.5 medium (lead)** |
-| 3 | YAML parser + typed mapper + error collection + line numbers | **Opus 5.5 medium** |
-| 4 | `ItemTemplate` → `ItemStack` renderer (all item keys §4.3) | Sonnet 5.5 medium |
-| 5 | Text pipeline: placeholders, PAPI bridge, MiniMessage/legacy, escaping | **Opus 5.5 medium** |
-| 6 | Action engine (parsing, modifiers, executor, built-in actions) | **Opus 5.5 medium** |
-| 7 | Requirement engine (blocks, minimum, built-in types) | **Opus 5.5 medium** |
-| 8 | Session manager, renderer, update scheduler, pagination, history | **Opus 5.5 medium** |
-| 9 | Inventory listeners + safety rules (§7) | Sonnet 5.5 medium (lead reviews) |
-| 10 | Commands (`/claudelib …`, dynamic `open_command`) | Sonnet 5.5 medium |
-| 11 | `config.yml`, `messages.yml` | Sonnet 5.5 medium |
-| 12 | JSON Schema, docs, `AGENT_GUIDE.md`, `llms.txt` | Sonnet 5.5 medium (lead reviews API docs) |
-| 13 | Example plugin + snippet test | Sonnet 5.5 medium |
-| 14 | Tests (MockBukkit) for parser, engines, safety | Sonnet 5.5 medium per module |
-
----
-
-## 11. Milestones
-
-| Milestone | Scope | Done when |
-|---|---|---|
-| **M1 — Skeleton** | Tasks 1, 2 | `./gradlew build` green; API compiles; example plugin depends on it |
-| **M2 — Static menus** | 3, 4, 9, 10 (open/reload) | `kits.yml`-style menu without requirements opens, clicks are cancelled, no dupes |
-| **M3 — Logic** | 5, 6, 7 | All built-in actions/requirements work; PAPI optional |
-| **M4 — Dynamic** | 8 | `update_interval`, pagination with `ItemSource`, `[back]` history |
-| **M5 — Agent kit** | 12, 13, `validate`, `dump-registry` | Docs complete, schema matches parser, snippets compile |
-| **M6 — Hardening** | 14, 11 | Safety tests pass; reload with open menus is clean; 1.0.0 tag |
-
----
-
-## 12. Rules for agents working in this repo
-
-- Read this file and `docs/SYNTAX.md` before changing parsing or the API.
+- Read this file and `docs/SYNTAX.md` before changing parsing or the API. Pick work from `TO-DO.md`
+  and tick it off (or remove it) in the same commit that finishes it.
 - Keep `claudelib-api` minimal; if something can live in core, it goes in core.
 - When adding a YAML key: update parser, `ItemTemplate`/definition, `menu.schema.json`, `docs/SYNTAX.md`, `AGENT_GUIDE.md` table, and a test — in the same commit.
 - When adding an action/requirement: register it, document it in `ACTIONS.md`/`REQUIREMENTS.md`, add a test.
