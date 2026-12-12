@@ -104,6 +104,29 @@ public interface CommandContext {
     <T> Optional<T> find(String name, Class<T> type);
 
     /**
+     * Whether a flag was given (a switch set, or a value flag with a value).
+     *
+     * <pre>{@code boolean silent = ctx.has(SILENT); // /ban Steve griefing -silent }</pre>
+     *
+     * @param flag flag of this node
+     * @return {@code true} if present
+     * @throws IllegalArgumentException if the flag does not belong to this node
+     */
+    boolean has(Flag<?> flag);
+
+    /**
+     * Value of a flag ({@code true} for a set switch).
+     *
+     * <pre>{@code int days = ctx.find(DAYS).orElse(30); // -days:7 }</pre>
+     *
+     * @param flag flag of this node
+     * @param <T>  value type
+     * @return value, empty when not given
+     * @throws IllegalArgumentException if the flag does not belong to this node
+     */
+    <T> Optional<T> find(Flag<T> flag);
+
+    /**
      * Sends colorized text (MiniMessage, {@code &} codes and hex mixed) to the sender.
      *
      * <pre>{@code ctx.reply("&aDone! <gray>(" + count + " items)"); }</pre>

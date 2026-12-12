@@ -10,5 +10,7 @@ depend: [ClaudeLib]
 permissions:
   claudeexample.ban:
     default: op
+  claudeexample.ban.silent:
+    default: op
   claudeexample.warp:
     default: true

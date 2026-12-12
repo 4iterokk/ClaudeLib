@@ -21,7 +21,7 @@
 3. **Safe by default**: no item duplication / theft from menus, ever (see §7).
 4. **Extensible**: other plugins register custom actions, requirements, placeholders and item sources.
 5. **One command style**: every plugin builds its commands with the same `ClaudeCommand` builder
-   (subcommands, typed arguments, permissions, tab completion, help/usage messages) — see §5.6.
+   (subcommands, typed arguments, flags, permissions, tab completion, help/usage messages) — see §5.6.
 6. **Agent-friendly**: small, predictable API surface, JSON Schema for YAML, machine-readable
    registry dump, validation command with precise error paths, copy-paste recipes (see §9).
 
@@ -410,6 +410,8 @@ ClaudeCommand.builder(this, "duel")
   sender checks, argument parsing errors and cooldowns use ClaudeLib's `messages.yml` (`command-*` keys).
 - Permission of a node is required together with the permissions of all its parents; nodes the sender
   cannot use are hidden from help and tab completion.
+- Flags are trailing tokens declared on the node: `Flag.of("silent").aliases("s")` → `-silent`/`-s`
+  (`ctx.has(SILENT)`), `Flag.value("days", type)` → `-days:7` (`ctx.find(DAYS)`); same syntax as action flags.
 - Executors run on the main thread; `CommandException` (`ctx.fail("<red>...")`) sends its text to the sender.
 
 ---

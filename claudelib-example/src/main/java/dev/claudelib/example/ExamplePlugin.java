@@ -11,6 +11,7 @@ import dev.claudelib.api.command.ArgumentParseException;
 import dev.claudelib.api.command.ArgumentType;
 import dev.claudelib.api.command.ArgumentTypes;
 import dev.claudelib.api.command.ClaudeCommand;
+import dev.claudelib.api.command.Flag;
 import dev.claudelib.api.file.FileUpdater;
 import dev.claudelib.api.file.UpdateOptions;
 import dev.claudelib.api.hologram.Hologram;
@@ -235,6 +236,8 @@ public final class ExamplePlugin extends JavaPlugin {
     static final Argument<Player> TARGET = Argument.player("target");
     static final Argument<Integer> AMOUNT = Argument.integer("amount", 1, 1000).optional(25);
     static final Argument<String> REASON = Argument.greedyString("reason").optional("Banned by an operator");
+    static final Flag<Boolean> SILENT = Flag.of("silent").aliases("s")         // -silent / -s at the end
+            .permission("claudeexample.ban.silent");
     // @end
 
     private void registerCommands() {
@@ -265,10 +268,14 @@ public final class ExamplePlugin extends JavaPlugin {
                         .description("Ban animation")
                         .permission("claudeexample.ban")                        // + parent permissions
                         .arguments(TARGET, REASON)                              // /example ban <target> [reason...]
+                        .flag(SILENT)                                           // ... [-silent]
                         .executes(ctx -> {
                             Player target = ctx.get(TARGET);
                             if (target.equals(ctx.sender())) {
                                 ctx.fail("<red>You cannot ban yourself.");    // throws CommandException
+                            }
+                            if (!ctx.has(SILENT)) {                             // /example ban Steve griefing -s
+                                Bukkit.broadcast(ClaudeLib.api().colors().colorize("&c" + target.getName() + " was banned."));
                             }
                             banWithAnimation(target, ctx.get(REASON));
                         }))

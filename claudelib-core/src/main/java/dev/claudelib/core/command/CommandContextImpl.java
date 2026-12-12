@@ -4,6 +4,7 @@ import dev.claudelib.api.command.Argument;
 import dev.claudelib.api.command.ClaudeCommand;
 import dev.claudelib.api.command.CommandContext;
 import dev.claudelib.api.command.CommandException;
+import dev.claudelib.api.command.Flag;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,9 +25,11 @@ final class CommandContextImpl implements CommandContext {
     private final String usage;
     private final String base;
     private final Map<String, Object> values;
+    private final Map<String, Object> flags;
 
     CommandContextImpl(CommandServiceImpl service, CommandSender sender, ClaudeCommand node, String label,
-                       List<String> rawArgs, String usage, String base, Map<String, Object> values) {
+                       List<String> rawArgs, String usage, String base, Map<String, Object> values,
+                       Map<String, Object> flags) {
         this.service = service;
         this.sender = sender;
         this.node = node;
@@ -35,6 +38,7 @@ final class CommandContextImpl implements CommandContext {
         this.usage = usage;
         this.base = base;
         this.values = values;
+        this.flags = flags;
     }
 
     @Override
@@ -116,6 +120,26 @@ final class CommandContextImpl implements CommandContext {
                     + ", not " + type.getName());
         }
         return Optional.of(type.cast(v));
+    }
+
+    private void declaredFlag(Flag<?> flag) {
+        Objects.requireNonNull(flag, "flag");
+        if (node.flag(flag.name()).isEmpty()) {
+            throw new IllegalArgumentException("Command " + base + " has no flag -" + flag.name());
+        }
+    }
+
+    @Override
+    public boolean has(Flag<?> flag) {
+        declaredFlag(flag);
+        return flags.containsKey(flag.name());
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> Optional<T> find(Flag<T> flag) {
+        declaredFlag(flag);
+        return Optional.ofNullable((T) flags.get(flag.name()));
     }
 
     @Override

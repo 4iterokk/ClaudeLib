@@ -58,3 +58,5 @@ command-player-unknown: "<red>Player <white><input></white> has never joined thi
 command-invalid-world: "<red>World <white><input></white> does not exist."
 command-invalid-material: "<red>Unknown material <white><input></white>."
 command-invalid-choice: "<red><white><input></white> is not valid. Options: <white><choices>"
+command-flag-no-permission: "<red>You do not have permission to use <white>-<flag></white>."
+command-flag-missing-value: "<red>Flag <white>-<flag></white> needs a value: <white><usage>"

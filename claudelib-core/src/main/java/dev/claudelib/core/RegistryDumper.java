@@ -7,7 +7,9 @@ import com.google.gson.JsonObject;
 import dev.claudelib.api.action.ActionFlag;
 import dev.claudelib.api.action.ActionType;
 import dev.claudelib.api.command.Argument;
+import dev.claudelib.api.command.ArgumentType;
 import dev.claudelib.api.command.ClaudeCommand;
+import dev.claudelib.api.command.Flag;
 import dev.claudelib.api.hologram.Hologram;
 import dev.claudelib.api.hologram.HologramType;
 import dev.claudelib.api.particle.ParticleBackend;
@@ -148,6 +150,19 @@ public final class RegistryDumper {
             arguments.add(ao);
         }
         o.add("arguments", arguments);
+        JsonArray flags = new JsonArray();
+        for (Flag<?> f : c.flags()) {
+            JsonObject fo = new JsonObject();
+            fo.addProperty("name", f.name());
+            fo.addProperty("type", f.type().map(ArgumentType::name).orElse("switch"));
+            JsonArray fa = new JsonArray();
+            f.aliases().forEach(fa::add);
+            fo.add("aliases", fa);
+            fo.addProperty("permission", f.permission().orElse(""));
+            fo.addProperty("description", f.description());
+            flags.add(fo);
+        }
+        o.add("flags", flags);
         if (c.cooldownTicks() > 0) {
             o.addProperty("cooldown_ticks", c.cooldownTicks());
         }

@@ -2,15 +2,18 @@ package dev.claudelib.core.command;
 
 import dev.claudelib.api.command.Argument;
 import dev.claudelib.api.command.ArgumentParseException;
+import dev.claudelib.api.command.ArgumentTypes;
 import dev.claudelib.api.command.ClaudeCommand;
 import dev.claudelib.api.command.CommandException;
 import dev.claudelib.api.command.CommandService;
+import dev.claudelib.api.command.Flag;
 import dev.claudelib.api.command.SenderType;
 import dev.claudelib.core.Core;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -179,11 +182,39 @@ public final class CommandServiceImpl implements CommandService {
             return;
         }
         String usage = usage(node, base);
+        // trailing flags: -silent, -s, -days:7 (only flags declared on this node)
+        Map<String, Object> flagValues = new HashMap<>();
+        int end = args.length;
+        while (end > walk.argStart()) {
+            FlagToken token = flagToken(node, args[end - 1]);
+            if (token == null) {
+                break;
+            }
+            Flag<?> flag = token.flag();
+            if (flag.permission().isPresent() && !sender.hasPermission(flag.permission().get())) {
+                send(sender, "command-flag-no-permission", "flag", flag.name());
+                return;
+            }
+            Object value;
+            try {
+                value = flagValue(sender, flag, token.value());
+            } catch (ArgumentParseException e) {
+                sender.sendMessage(parseError(e, "-" + flag.name(), token.value() == null ? "" : token.value()));
+                return;
+            }
+            if (value == null) {
+                send(sender, "command-flag-missing-value", "flag", flag.name(), "usage", flag.usage());
+                return;
+            }
+            flagValues.putIfAbsent(flag.name(), value);   // scanning right to left: the last one wins
+            end--;
+        }
+        flagValues.values().removeIf(Boolean.FALSE::equals);
         Map<String, Object> values = new HashMap<>();
         List<Argument<?>> arguments = node.arguments();
         int i = walk.argStart();
         for (Argument<?> arg : arguments) {
-            if (i >= args.length) {
+            if (i >= end) {
                 if (!arg.isOptional()) {
                     send(sender, "command-usage", "usage", usage);
                     return;
@@ -191,8 +222,8 @@ public final class CommandServiceImpl implements CommandService {
                 arg.defaultValue(sender).ifPresent(v -> values.put(arg.name(), v));
                 continue;
             }
-            String input = arg.isGreedy() ? String.join(" ", Arrays.copyOfRange(args, i, args.length)) : args[i];
-            i = arg.isGreedy() ? args.length : i + 1;
+            String input = arg.isGreedy() ? String.join(" ", Arrays.copyOfRange(args, i, end)) : args[i];
+            i = arg.isGreedy() ? end : i + 1;
             try {
                 values.put(arg.name(), arg.type().parse(sender, input));
             } catch (ArgumentParseException e) {
@@ -200,7 +231,7 @@ public final class CommandServiceImpl implements CommandService {
                 return;
             }
         }
-        if (i < args.length) {
+        if (i < end) {
             if (!node.subcommands().isEmpty() && arguments.isEmpty()) {
                 send(sender, "command-unknown-subcommand", "input", args[i], "command", base);
                 sendHelp(sender, node, base);
@@ -219,7 +250,7 @@ public final class CommandServiceImpl implements CommandService {
                 return;
             }
         }
-        CommandContextImpl ctx = new CommandContextImpl(this, sender, node, label, List.of(args), usage, base, values);
+        CommandContextImpl ctx = new CommandContextImpl(this, sender, node, label, List.of(args), usage, base, values, flagValues);
         try {
             node.handler().get().execute(ctx);
             if (cooldownKey != null) {
@@ -233,6 +264,32 @@ public final class CommandServiceImpl implements CommandService {
             node.owner().getLogger().log(Level.SEVERE, "Error in command " + base, e);
             send(sender, "command-error");
         }
+    }
+
+    /** {@code -name} or {@code -name:value} matching a flag of the node. */
+    private record FlagToken(Flag<?> flag, String value) {
+    }
+
+    private static FlagToken flagToken(ClaudeCommand node, String token) {
+        if (node.flags().isEmpty() || token.length() < 2 || token.charAt(0) != '-') {
+            return null;
+        }
+        String body = token.substring(1);
+        int colon = body.indexOf(':');
+        String label = colon < 0 ? body : body.substring(0, colon);
+        String value = colon < 0 ? null : body.substring(colon + 1);
+        return node.flag(label).map(f -> new FlagToken(f, value)).orElse(null);
+    }
+
+    /** Parsed flag value; {@code null} = value flag without a value. */
+    private static Object flagValue(CommandSender sender, Flag<?> flag, String value) {
+        if (flag.isSwitch()) {
+            return value == null ? Boolean.TRUE : ArgumentTypes.bool().parse(sender, value);
+        }
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        return flag.type().orElseThrow().parse(sender, value);
     }
 
     private static String cooldownKey(CommandSender sender, ClaudeCommand root, ClaudeCommand node, List<String> path) {
@@ -264,13 +321,31 @@ public final class CommandServiceImpl implements CommandService {
             }
         }
         if (node.handler().isPresent() && node.senders().allows(sender)) {
+            // flags already typed at the end (before the token being completed)
+            Set<String> usedFlags = new HashSet<>();
+            int end = last;
+            while (end > walk.argStart()) {
+                FlagToken token = flagToken(node, args[end - 1]);
+                if (token == null) {
+                    break;
+                }
+                usedFlags.add(token.flag().name());
+                end--;
+            }
             List<Argument<?>> arguments = node.arguments();
-            int index = last - walk.argStart();
+            int index = end - walk.argStart();
+            boolean greedyLast = !arguments.isEmpty() && arguments.get(arguments.size() - 1).isGreedy();
+            boolean flagsStarted = end < last;
+            if (prefix.startsWith("-") || flagsStarted || (index >= arguments.size() && !greedyLast)) {
+                out.addAll(flagSuggestions(sender, node, prefix, usedFlags));
+            }
             Argument<?> arg = null;
-            if (index < arguments.size()) {
-                arg = arguments.get(index);
-            } else if (!arguments.isEmpty() && arguments.get(arguments.size() - 1).isGreedy()) {
-                arg = arguments.get(arguments.size() - 1);
+            if (!flagsStarted) {
+                if (index < arguments.size()) {
+                    arg = arguments.get(index);
+                } else if (greedyLast) {
+                    arg = arguments.get(arguments.size() - 1);
+                }
             }
             if (arg != null) {
                 try {
@@ -282,6 +357,33 @@ public final class CommandServiceImpl implements CommandService {
         }
         String lower = prefix.toLowerCase(Locale.ROOT);
         return out.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(lower)).limit(200).toList();
+    }
+
+    private static List<String> flagSuggestions(CommandSender sender, ClaudeCommand node, String prefix,
+                                                Set<String> used) {
+        List<String> out = new ArrayList<>();
+        int colon = prefix.indexOf(':');
+        if (prefix.startsWith("-") && colon > 0) {
+            Optional<Flag<?>> flag = node.flag(prefix.substring(1, colon));
+            if (flag.isPresent() && canUse(sender, flag.get())) {
+                String head = prefix.substring(0, colon + 1);
+                String typed = prefix.substring(colon + 1);
+                List<String> values = flag.get().isSwitch() ? List.of("true", "false")
+                        : flag.get().type().orElseThrow().suggest(sender, typed);
+                values.forEach(v -> out.add(head + v));
+            }
+            return out;
+        }
+        for (Flag<?> f : node.flags()) {
+            if (!used.contains(f.name()) && canUse(sender, f)) {
+                out.add(f.isSwitch() ? "-" + f.name() : "-" + f.name() + ":");
+            }
+        }
+        return out;
+    }
+
+    private static boolean canUse(CommandSender sender, Flag<?> flag) {
+        return flag.permission().map(sender::hasPermission).orElse(true);
     }
 
     // ---- messages ---------------------------------------------------------------------------
