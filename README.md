@@ -8,7 +8,7 @@ alike and stay short.
 ClaudeLibApi api = ClaudeLib.api();
 api.menus()        // GUI menus from YAML or a Java builder
 api.commands()     // commands with subcommands, typed arguments, flags, help and tab completion
-api.actions()      // "[message] Hi -d:3s" action lines, usable anywhere (menus, holograms, your code)
+api.actions()      // "[actionbar] Hi -d:3s" action lines, usable anywhere (menus, holograms, your code)
 api.colors()       // MiniMessage + &a + &#0098FF + §x hex, mixed in one string
 api.holograms()    // armor stand, display entity or client-side packet holograms
 api.particles()    // effects, shapes, tick-based animations and presets
