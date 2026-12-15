@@ -349,11 +349,14 @@ files.update(this, "messages.yml", UpdateOptions.builder()
 
 1. Put `ClaudeLib.jar` in `plugins/` (optional: PlaceholderAPI, Vault, packetevents).
 2. Add `depend: [ClaudeLib]` to your `plugin.yml`.
-3. Depend on the API with `compileOnly` (publish it locally with `./gradlew :claudelib-api:publishToMavenLocal`):
+3. Depend on the API with `compileOnly` from [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) (any git tag works):
 
 ```kotlin
-repositories { mavenLocal(); maven("https://repo.papermc.io/repository/maven-public/") }
-dependencies { compileOnly("dev.claudelib:claudelib-api:<version>") }
+repositories {
+    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://jitpack.io")
+}
+dependencies { compileOnly("com.github.4iterokk.ClaudeLib:claudelib-api:v2.0") }
 ```
 
 Start with the [agent guide](docs/AGENT_GUIDE.md): setup, copy-paste recipes for every area, all keys

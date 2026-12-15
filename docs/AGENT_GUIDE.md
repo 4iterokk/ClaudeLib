@@ -12,16 +12,16 @@ requirements, pagination, live updates, `[back]` history, open commands and **an
 (every click in a menu is cancelled, menu items carry a PDC marker and are purged if they leak).
 
 ## Add the dependency
-Publish the API locally once (in the ClaudeLib checkout): `./gradlew :claudelib-api:publishToMavenLocal`.
+The API is served by [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) from git tags (`v2.0`, …).
 ```kotlin
 // build.gradle.kts
 repositories {
-    mavenLocal()
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://jitpack.io")
 }
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
-    compileOnly("dev.claudelib:claudelib-api:1.0.0-SNAPSHOT")
+    compileOnly("com.github.4iterokk.ClaudeLib:claudelib-api:v2.0")
 }
 ```
 In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
