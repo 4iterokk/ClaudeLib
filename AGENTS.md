@@ -54,7 +54,7 @@ claudelib/
 ├─ docs/               # AGENT_GUIDE.md, SYNTAX.md, ACTIONS.md, REQUIREMENTS.md, RECIPES.md, COMMANDS.md, HOLOGRAMS.md, PARTICLES.md, FILES.md
 └─ schema/menu.schema.json
 ```
-- Consumers use `compileOnly("com.github.4iterokk.ClaudeLib:claudelib-api:<tag>")` from JitPack (`maven("https://jitpack.io")`) and `depend: [ClaudeLib]` in their `plugin.yml`.
+- Consumers use `compileOnly("com.github.4iterokk:ClaudeLib:<tag>")` from JitPack (`maven("https://jitpack.io")`) and `depend: [ClaudeLib]` in their `plugin.yml`.
 - Use classic `plugin.yml` (not `paper-plugin.yml`) so other plugins can depend on it without classloader friction.
 - Base package: `dev.claudelib` (`dev.claudelib.api…`, `dev.claudelib.core…`). Change once, globally, if the owner picks another group id.
 

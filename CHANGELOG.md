@@ -15,7 +15,7 @@ breaking API changes require a major version bump and an entry here.
 - Registered dynamically via the CommandMap (no `plugin.yml` entry), removed when the owning plugin disables.
 - `command-*` messages in `messages.yml` (added to existing files automatically); `registry.json` lists `commands`.
 - The example plugin's `/example` command now uses `ClaudeCommand` (`/example ban <target> [reason] -silent`); new `/exwarp <warp>` shows a custom argument type.
-- `claudelib-api` is published through JitPack: `com.github.4iterokk.ClaudeLib:claudelib-api:v2.0`
+- `claudelib-api` is published through JitPack: `com.github.4iterokk:ClaudeLib:v2.0`
   (repository `https://jitpack.io`). Versions now go `1.9` → `2.0` (the minor number stops at 9).
 
 ### Compatibility

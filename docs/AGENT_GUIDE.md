@@ -21,7 +21,7 @@ repositories {
 }
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
-    compileOnly("com.github.4iterokk.ClaudeLib:claudelib-api:v2.0")
+    compileOnly("com.github.4iterokk:ClaudeLib:v2.0")
 }
 ```
 In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
