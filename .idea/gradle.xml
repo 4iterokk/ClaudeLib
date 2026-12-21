@@ -8,9 +8,9 @@
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
-            <option value="$PROJECT_DIR$/claudelib-api" />
-            <option value="$PROJECT_DIR$/claudelib-core" />
-            <option value="$PROJECT_DIR$/claudelib-example" />
+            <option value="$PROJECT_DIR$/trellis-api" />
+            <option value="$PROJECT_DIR$/trellis-core" />
+            <option value="$PROJECT_DIR$/trellis-example" />
           </set>
         </option>
       </GradleProjectSettings>

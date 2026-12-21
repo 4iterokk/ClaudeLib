@@ -1,4 +1,4 @@
-# ClaudeLib requirements
+# Trellis requirements
 
 Requirements are used in blocks (`view_requirement`, `click_requirement`, `<kind>_requirement`,
 `open_requirement`); see [SYNTAX.md](SYNTAX.md#requirement-blocks) for the block structure.
@@ -55,6 +55,6 @@ click_requirement:
 
 ## Custom types
 
-Registered by plugins under their namespace (`type: claudeexample:has coins`); config keys are
+Registered by plugins under their namespace (`type: trellisexample:has coins`); config keys are
 passed to the plugin's `RequirementFactory` via `RequirementConfig`. A type that is not registered
 yet when the menu loads produces a warning and is resolved on first use; until then it fails.

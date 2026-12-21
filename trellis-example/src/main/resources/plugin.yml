@@ -1,0 +1,16 @@
+name: TrellisExample
+version: '${version}'
+main: dev.trellis.example.ExamplePlugin
+api-version: '1.21.4'
+description: Example plugin showing how to use Trellis.
+depend: [Trellis]
+
+# Commands are registered with Trellis's TrellisCommand builder (see ExamplePlugin#registerCommands),
+# so there is no commands: section here.
+permissions:
+  trellisexample.ban:
+    default: op
+  trellisexample.ban.silent:
+    default: op
+  trellisexample.warp:
+    default: true

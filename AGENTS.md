@@ -1,12 +1,12 @@
-# AGENTS.md — ClaudeLib
+# AGENTS.md — Trellis
 
-> **Read this file first.** Project specification and working rules for **ClaudeLib**: a Paper
+> **Read this file first.** Project specification and working rules for **Trellis**: a Paper
 > **1.21.4+** library plugin that standardizes menu (GUI) syntax and command handling for all of the
 > owner's plugins. Menus come from YAML (DeluxeMenus-like) or a fluent Java API; commands come from a
 > fluent Java builder. It also ships colours, holograms, particles and a config file updater.
 >
-> This file is for coding agents working **on** ClaudeLib. Open work is tracked in [`TO-DO.md`](TO-DO.md).
-> The API guide for agents working **with** ClaudeLib (in other plugins) lives in `docs/AGENT_GUIDE.md` (see §9).
+> This file is for coding agents working **on** Trellis. Open work is tracked in [`TO-DO.md`](TO-DO.md).
+> The API guide for agents working **with** Trellis (in other plugins) lives in `docs/AGENT_GUIDE.md` (see §9).
 
 ---
 
@@ -20,7 +20,7 @@
    immutable `MenuDefinition`.
 3. **Safe by default**: no item duplication / theft from menus, ever (see §7).
 4. **Extensible**: other plugins register custom actions, requirements, placeholders and item sources.
-5. **One command style**: every plugin builds its commands with the same `ClaudeCommand` builder
+5. **One command style**: every plugin builds its commands with the same `TrellisCommand` builder
    (subcommands, typed arguments, flags, permissions, tab completion, help/usage messages) — see §5.6.
 6. **Agent-friendly**: small, predictable API surface, JSON Schema for YAML, machine-readable
    registry dump, validation command with precise error paths, copy-paste recipes (see §9).
@@ -47,23 +47,23 @@
 
 ### Modules
 ```
-claudelib/
-├─ claudelib-api/      # public API only: interfaces, records, events, builders. No Paper impl code.
-├─ claudelib-core/     # implementation + the actual plugin (plugin.yml, listeners, commands)
-├─ claudelib-example/  # tiny example plugin that depends on ClaudeLib (used in docs + tests)
+trellis/
+├─ trellis-api/      # public API only: interfaces, records, events, builders. No Paper impl code.
+├─ trellis-core/     # implementation + the actual plugin (plugin.yml, listeners, commands)
+├─ trellis-example/  # tiny example plugin that depends on Trellis (used in docs + tests)
 ├─ docs/               # AGENT_GUIDE.md, SYNTAX.md, ACTIONS.md, REQUIREMENTS.md, RECIPES.md, COMMANDS.md, HOLOGRAMS.md, PARTICLES.md, FILES.md
 └─ schema/menu.schema.json
 ```
-- Consumers use `compileOnly("com.github.4iterokk:ClaudeLib:<tag>")` from JitPack (`maven("https://jitpack.io")`) and `depend: [ClaudeLib]` in their `plugin.yml`.
+- Consumers use `compileOnly("com.github.4iterokk:Trellis:<tag>")` from JitPack (`maven("https://jitpack.io")`) and `depend: [Trellis]` in their `plugin.yml`.
 - Use classic `plugin.yml` (not `paper-plugin.yml`) so other plugins can depend on it without classloader friction.
-- Base package: `dev.claudelib` (`dev.claudelib.api…`, `dev.claudelib.core…`). Change once, globally, if the owner picks another group id.
+- Base package: `dev.trellis` (`dev.trellis.api…`, `dev.trellis.core…`). Change once, globally, if the owner picks another group id.
 
 ### Commands for agents
 ```bash
 ./gradlew build                 # compile + tests + shadowJar
 ./gradlew test                  # unit tests only
-./gradlew :claudelib-core:runServer   # run-paper plugin, Paper 1.21.4 dev server
-./gradlew :claudelib-api:javadoc
+./gradlew :trellis-core:runServer   # run-paper plugin, Paper 1.21.4 dev server
+./gradlew :trellis-api:javadoc
 ```
 
 ---
@@ -84,11 +84,11 @@ YAML file ──► MenuParser ──► MenuDefinition (immutable) ◄── Me
      MenuListener (click/drag/close) ──► ActionExecutor ──► ClickAction chain
 ```
 
-### Core types (all in `claudelib-api`)
+### Core types (all in `trellis-api`)
 | Type | Purpose |
 |---|---|
-| `ClaudeLib` | Static entry point: `ClaudeLib.api()` → `ClaudeLibApi` |
-| `ClaudeLibApi` | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()` |
+| `Trellis` | Static entry point: `Trellis.api()` → `TrellisApi` |
+| `TrellisApi` | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()` |
 | `MenuService` | load / register / open / close / refresh menus |
 | `MenuDefinition` | Immutable menu: id, title, size/type, items, settings |
 | `MenuItemDefinition` | Immutable item: slots, priority, item template, requirements, click handlers |
@@ -100,7 +100,7 @@ YAML file ──► MenuParser ──► MenuDefinition (immutable) ◄── Me
 | `PlaceholderProvider` | Resolves `{namespace:key}` placeholders with menu context |
 | `ItemSource` | Supplies dynamic items for paginated slots |
 | Events | `MenuOpenEvent` (cancellable), `MenuClickEvent` (cancellable), `MenuCloseEvent`, `MenuReloadEvent` |
-| `CommandService` / `ClaudeCommand` | `api.commands()`: fluent command builder (§5.6) |
+| `CommandService` / `TrellisCommand` | `api.commands()`: fluent command builder (§5.6) |
 | `Colorizer` | `api.colors()`: MiniMessage + legacy + hex colours anywhere (`docs/SYNTAX.md`) |
 | `HologramService` | `api.holograms()`: armor stand / display / packet holograms (`docs/HOLOGRAMS.md`) |
 | `ParticleService` | `api.particles()`: effects, shapes, animations (`docs/PARTICLES.md`) |
@@ -108,7 +108,7 @@ YAML file ──► MenuParser ──► MenuDefinition (immutable) ◄── Me
 
 ### Rules
 - `MenuDefinition` and everything inside it are **immutable** (records / unmodifiable collections). All per-player state lives in `MenuSession`.
-- Inventory holder: `ClaudeMenuHolder implements InventoryHolder`; identify our inventories **only** by holder instance, never by title.
+- Inventory holder: `TrellisMenuHolder implements InventoryHolder`; identify our inventories **only** by holder instance, never by title.
 - All Bukkit/inventory interaction happens on the **main thread**. YAML loading may be async, but registry swap and inventory updates are scheduled onto the main thread.
 - Each loaded menu is owned by a `Plugin`. On that plugin's disable: close its sessions, unregister its menus/actions/requirements/placeholders/commands.
 - No reflection, no NMS. Paper API only.
@@ -121,7 +121,7 @@ Menus live in the owning plugin's folder (default `plugins/<Plugin>/menus/*.yml`
 
 ### 4.1 Full example
 ```yaml
-# plugins/ClaudeDuels/menus/kits.yml
+# plugins/Duels/menus/kits.yml
 id: kits                         # optional, defaults to file name
 menu_title: "<gradient:#ff5555:#ffaa00>Kits</gradient> <gray>({page}/{max_page})"
 size: 54                         # 9..54, multiple of 9 (ignored if inventory_type set)
@@ -149,7 +149,7 @@ close_commands: []
 
 pagination:
   slots: "10-16,19-25,28-34"     # where ItemSource items go
-  source: claudeduels:kits       # ItemSource registered via API
+  source: duels:kits       # ItemSource registered via API
 
 items:
   filler:
@@ -210,7 +210,7 @@ items:
     unbreakable: true
     glow: true                   # enchantment glint override
     custom_model_data: 1001
-    item_model: "claudeduels:vip_sword"   # 1.21.4 item_model
+    item_model: "duels:vip_sword"   # 1.21.4 item_model
     view_requirement:
       requirements:
         vip: { type: has permission, permission: duels.vip }
@@ -291,7 +291,7 @@ Format: `"[type] arguments"`, optional modifiers before the type: `"<delay=20> <
 | `[give_money]` / `[take_money]` | Vault, only if present |
 | `[set_state]` | `[set_state] tab=2` — session-local variable, readable as `{state:tab}` |
 
-Custom actions: registered by other plugins under a namespaced key, used as `[claudeduels:queue] ranked`.
+Custom actions: registered by other plugins under a namespaced key, used as `[duels:queue] ranked`.
 
 ### 4.5 Requirements
 ```yaml
@@ -324,7 +324,7 @@ Built-in types: `has permission`, `!has permission`, `string equals`, `string eq
 public final class DuelsPlugin extends JavaPlugin {
     @Override public void onEnable() {
         saveResource("menus/kits.yml", false);
-        MenuService menus = ClaudeLib.api().menus();
+        MenuService menus = Trellis.api().menus();
         LoadResult result = menus.loadDirectory(this, getDataFolder().toPath().resolve("menus"));
         result.errors().forEach(e -> getLogger().warning(e.toString())); // file:line path: message
     }
@@ -333,7 +333,7 @@ public final class DuelsPlugin extends JavaPlugin {
 
 ### 5.2 Open with context
 ```java
-ClaudeLib.api().menus().open(player, MenuId.of(this, "kits"),
+Trellis.api().menus().open(player, MenuId.of(this, "kits"),
         MenuContext.builder()
                 .put(Keys.ARENA, arena)      // ContextKey<Arena>
                 .arg("target", target.getName())
@@ -357,21 +357,21 @@ MenuDefinition confirm = Menu.builder(this, "confirm")
                 .item(ItemTemplate.of(Material.RED_WOOL).name("<red>No"))
                 .actions("[back]"))           // string actions work in Java too
         .build();
-ClaudeLib.api().menus().register(confirm);
+Trellis.api().menus().register(confirm);
 ```
 
 ### 5.4 Extend
 ```java
-ClaudeLibApi api = ClaudeLib.api();
+TrellisApi api = Trellis.api();
 
 api.actions().register(this, "queue", ctx -> queue.join(ctx.player(), ctx.argument()));
-// YAML: "[claudeduels:queue] ranked"
+// YAML: "[duels:queue] ranked"
 
 api.requirements().register(this, "in queue", RequirementFactory.of(
         cfg -> ctx -> queue.contains(ctx.player())));
 
 api.placeholders().register(this, "elo", (ctx, key) -> String.valueOf(stats.elo(ctx.player())));
-// YAML: "{claudeduels:elo}"
+// YAML: "{duels:elo}"
 
 api.items().registerSource(this, "kits", ctx -> kits.all().stream()
         .map(kit -> PageEntry.of(kit.icon())
@@ -383,31 +383,31 @@ api.items().registerSource(this, "kits", ctx -> kits.all().stream()
 ### 5.5 API rules
 - Every public type has Javadoc with **at least one usage example**.
 - Methods return `Result`-style objects or throw documented unchecked exceptions (`MenuNotFoundException`, `MenuParseException`). No silent `null` returns; use `Optional`.
-- Nothing in `claudelib-api` references `claudelib-core`. Breaking changes to `claudelib-api` require a major version bump and an entry in `CHANGELOG.md`.
+- Nothing in `trellis-api` references `trellis-core`. Breaking changes to `trellis-api` require a major version bump and an entry in `CHANGELOG.md`.
 
 ### 5.6 Commands
-All commands of plugins built on ClaudeLib use one builder; never write raw `CommandExecutor`s or
+All commands of plugins built on Trellis use one builder; never write raw `CommandExecutor`s or
 `plugin.yml` `commands:` entries for them. Full reference: `docs/COMMANDS.md`.
 ```java
 static final Argument<Player> TARGET = Argument.player("target");
 static final Argument<Integer> ROUNDS = Argument.integer("rounds", 1, 10).optional(3);
 
-ClaudeCommand.builder(this, "duel")
+TrellisCommand.builder(this, "duel")
         .aliases("d")
         .description("Duel commands")
         .permission("duels.use")
-        .subcommand(ClaudeCommand.sub("challenge")
+        .subcommand(TrellisCommand.sub("challenge")
                 .playerOnly()
                 .argument(TARGET)
                 .argument(ROUNDS)
                 .executes(ctx -> duels.challenge(ctx.player(), ctx.get(TARGET), ctx.get(ROUNDS))))
-        .subcommand(ClaudeCommand.sub("accept").playerOnly().executes(ctx -> duels.accept(ctx.player())))
+        .subcommand(TrellisCommand.sub("accept").playerOnly().executes(ctx -> duels.accept(ctx.player())))
         .register();
 ```
 - Registered dynamically through the CommandMap (fallback prefix = owning plugin name); unregistered
   when the owning plugin disables.
 - Auto help (node without executor), usage (`/duel challenge <target> [rounds]`), permission and
-  sender checks, argument parsing errors and cooldowns use ClaudeLib's `messages.yml` (`command-*` keys).
+  sender checks, argument parsing errors and cooldowns use Trellis's `messages.yml` (`command-*` keys).
 - Permission of a node is required together with the permissions of all its parents; nodes the sender
   cannot use are hidden from help and tab completion.
 - Flags are trailing tokens declared on the node: `Flag.of("silent").aliases("s")` → `-silent`/`-s`
@@ -418,13 +418,13 @@ ClaudeCommand.builder(this, "duel")
 
 ## 6. Plugin-side features
 
-- `/claudelib reload [plugin]` — reload menus (closes open sessions of reloaded menus gracefully, then reopens if `reopen-on-reload: true`).
-- `/claudelib open <menu> [player] [args…]`
-- `/claudelib list [plugin]`
-- `/claudelib validate <plugin:menu|file>` — parse and print all errors/warnings with YAML path and line.
-- `/claudelib dump-registry` — writes `plugins/ClaudeLib/registry.json` (all actions, requirements, placeholders, item sources, menus, commands, holograms and particle animations with their arguments and owning plugin). For agents and docs.
-- `/claudelib debug <player>` — show session state (menu, page, state vars, history).
-- Permissions: `claudelib.admin`, `claudelib.command.<sub>`.
+- `/trellis reload [plugin]` — reload menus (closes open sessions of reloaded menus gracefully, then reopens if `reopen-on-reload: true`).
+- `/trellis open <menu> [player] [args…]`
+- `/trellis list [plugin]`
+- `/trellis validate <plugin:menu|file>` — parse and print all errors/warnings with YAML path and line.
+- `/trellis dump-registry` — writes `plugins/Trellis/registry.json` (all actions, requirements, placeholders, item sources, menus, commands, holograms and particle animations with their arguments and owning plugin). For agents and docs.
+- `/trellis debug <player>` — show session state (menu, page, state vars, history).
+- Permissions: `trellis.admin`, `trellis.command.<sub>`.
 - `config.yml`: `allow-op-action`, `default-text-format`, `click-cooldown-ticks` (global anti-spam, default 2), `reopen-on-reload`, `debug`.
 - Messages in `messages.yml` (MiniMessage).
 - bStats optional, off by default.
@@ -433,9 +433,9 @@ ClaudeCommand.builder(this, "duel")
 
 ## 7. Safety requirements (must have tests)
 
-1. Cancel **all** `InventoryClickEvent` / `InventoryDragEvent` where the top inventory holder is `ClaudeMenuHolder`, including clicks in the player's own inventory (shift-click, double-click collect, number-key swap, offhand swap `F`, drop keys).
-2. Never give menu items to players; menu items carry a PDC marker `claudelib:menu_item`. A listener removes any such item found in a player inventory on join/close (defense in depth).
-3. Close all sessions on `ClaudeLib` disable and on owning-plugin disable.
+1. Cancel **all** `InventoryClickEvent` / `InventoryDragEvent` where the top inventory holder is `TrellisMenuHolder`, including clicks in the player's own inventory (shift-click, double-click collect, number-key swap, offhand swap `F`, drop keys).
+2. Never give menu items to players; menu items carry a PDC marker `trellis:menu_item`. A listener removes any such item found in a player inventory on join/close (defense in depth).
+3. Close all sessions on `Trellis` disable and on owning-plugin disable.
 4. Global per-player click cooldown to prevent macro spam of console actions.
 5. Escape player-controlled strings before MiniMessage parsing; never pass raw args into `[console]` without placeholder escaping of `;`, newlines and leading `/`.
 6. `[op]` action disabled by default.
@@ -454,15 +454,15 @@ ClaudeCommand.builder(this, "duel")
 
 ## 9. Agent-friendliness (deliverables, not optional)
 
-Agents in **other** plugins must be able to use ClaudeLib correctly without reading its source.
+Agents in **other** plugins must be able to use Trellis correctly without reading its source.
 
-1. **`docs/AGENT_GUIDE.md`** (≤ 300 lines): what ClaudeLib is, how to add the dependency, the 5 most common tasks as copy-paste recipes (load YAML menus, open with context, Java builder, custom action, paginated list), full list of action/requirement/placeholder keys in tables, and a "common mistakes" section. Written so it can be pasted into another project's `AGENTS.md` / `CLAUDE.md`.
+1. **`docs/AGENT_GUIDE.md`** (≤ 300 lines): what Trellis is, how to add the dependency, the 5 most common tasks as copy-paste recipes (load YAML menus, open with context, Java builder, custom action, paginated list), full list of action/requirement/placeholder keys in tables, and a "common mistakes" section. Written so it can be pasted into another project's `AGENTS.md` / `CLAUDE.md`.
 2. **`docs/SYNTAX.md`, `ACTIONS.md`, `REQUIREMENTS.md`, `RECIPES.md`** — full human references.
 3. **`schema/menu.schema.json`** (JSON Schema draft 2020-12) — agents and IDEs (YAML language server: `# yaml-language-server: $schema=…`) validate menus offline.
 4. **`llms.txt`** at repo root — short index linking the docs above.
-5. **`/claudelib validate`** and **`/claudelib dump-registry`** (§6) — agents verify their work on a running server.
+5. **`/trellis validate`** and **`/trellis dump-registry`** (§6) — agents verify their work on a running server.
 6. **Consistent naming**: YAML keys `snake_case`; Java builder methods mirror YAML keys in camelCase (`display_name` ↔ `.name(...)` is the only alias, documented); action keys lower-case; every extension point is namespaced `plugin:key`.
-7. **Examples compile**: every code block in `docs/` comes from `claudelib-example` and is checked by the build (snippet extraction test), so docs cannot rot.
+7. **Examples compile**: every code block in `docs/` comes from `trellis-example` and is checked by the build (snippet extraction test), so docs cannot rot.
 
 ---
 
@@ -470,7 +470,7 @@ Agents in **other** plugins must be able to use ClaudeLib correctly without read
 
 - Read this file and `docs/SYNTAX.md` before changing parsing or the API. Pick work from `TO-DO.md`
   and tick it off (or remove it) in the same commit that finishes it.
-- Keep `claudelib-api` minimal; if something can live in core, it goes in core.
+- Keep `trellis-api` minimal; if something can live in core, it goes in core.
 - When adding a YAML key: update parser, `ItemTemplate`/definition, `menu.schema.json`, `docs/SYNTAX.md`, `AGENT_GUIDE.md` table, and a test — in the same commit.
 - When adding an action/requirement: register it, document it in `ACTIONS.md`/`REQUIREMENTS.md`, add a test.
 - No blocking I/O on the main thread. No NMS/reflection. No new hard dependencies.

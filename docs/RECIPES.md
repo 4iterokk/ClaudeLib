@@ -1,6 +1,6 @@
-# ClaudeLib recipes
+# Trellis recipes
 
-Copy-paste solutions. Java code here is compiled as part of `claudelib-example`.
+Copy-paste solutions. Java code here is compiled as part of `trellis-example`.
 
 ## Load menus shipped in your jar
 
@@ -8,7 +8,7 @@ Copy-paste solutions. Java code here is compiled as part of `claudelib-example`.
 ```java
 saveResource("menus/main.yml", false);
 saveResource("menus/warps.yml", false);
-MenuService menus = ClaudeLib.api().menus();
+MenuService menus = Trellis.api().menus();
 LoadResult result = menus.loadDirectory(this, getDataFolder().toPath().resolve("menus"));
 result.errors().forEach(e -> getLogger().warning(e.toString())); // file:line path: message
 ```
@@ -44,12 +44,12 @@ MenuDefinition confirm = Menu.builder(this, "confirm")
                 .item(ItemTemplate.of(Material.RED_WOOL).name("<red>No"))
                 .actions("[back]"))                // string actions work in Java too
         .build();
-ClaudeLib.api().menus().register(confirm);
+Trellis.api().menus().register(confirm);
 ```
 
 <!-- snippet:open-with-context -->
 ```java
-ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
+Trellis.api().menus().open(player, MenuId.of(this, "confirm"),
         MenuContext.builder()
                 .put(Keys.CALLBACK, action)        // ContextKey<Runnable>
                 .put(Keys.REASON, reason)          // shown via {ctx:reason}
@@ -60,7 +60,7 @@ ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
 
 <!-- snippet:item-source -->
 ```java
-// YAML: pagination: { slots: "10-16,19-25,28-34", source: claudeexample:warps }
+// YAML: pagination: { slots: "10-16,19-25,28-34", source: trellisexample:warps }
 api.items().registerSource(this, "warps", ctx -> warps.values().stream()
         .sorted((a, b) -> a.name().compareTo(b.name()))
         .map(warp -> PageEntry.of(warp.icon())
@@ -79,7 +79,7 @@ menu_title: "<dark_aqua>Warps <gray>({page}/{max_page})"
 size: 54
 pagination:
   slots: "10-16,19-25,28-34"
-  source: claudeexample:warps
+  source: trellisexample:warps
   empty_item: { material: LIGHT_GRAY_STAINED_GLASS_PANE, hide_tooltip: true }
 items:
   entry:
@@ -102,22 +102,22 @@ items:
 
 <!-- snippet:extend -->
 ```java
-ClaudeLibApi api = ClaudeLib.api();
+TrellisApi api = Trellis.api();
 
-// YAML: "[claudeexample:heal] 10"
+// YAML: "[trellisexample:heal] 10"
 api.actions().register(this, "heal", ctx -> {
     double max = ctx.player().getAttribute(Attribute.MAX_HEALTH).getValue();
     double amount = ctx.argument().isBlank() ? max : Double.parseDouble(ctx.argument());
     ctx.player().setHealth(Math.min(max, ctx.player().getHealth() + amount));
-}, "[claudeexample:heal] [amount]");
+}, "[trellisexample:heal] [amount]");
 
-// YAML: { type: claudeexample:has coins, amount: 50 }
+// YAML: { type: trellisexample:has coins, amount: 50 }
 api.requirements().register(this, "has coins", RequirementFactory.of(cfg -> {
     int amount = cfg.requireInt("amount");
     return ctx -> coins.getOrDefault(ctx.player().getUniqueId(), 0) >= amount;
 }), "amount: <int>");
 
-// YAML: "{claudeexample:coins}"
+// YAML: "{trellisexample:coins}"
 api.placeholders().register(this, "coins",
         (ctx, key) -> String.valueOf(coins.getOrDefault(ctx.player().getUniqueId(), 0)));
 ```

@@ -1,0 +1,10 @@
+# Trellis example config. Updated automatically by Trellis's FileUpdater:
+# new keys are added on startup, your values are kept.
+
+# Coins given by the reward action.
+reward-coins: 5
+
+warps:
+  # Seconds before teleporting.
+  delay: 3
+  cancel-on-move: true

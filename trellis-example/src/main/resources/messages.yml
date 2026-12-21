@@ -1,0 +1,7 @@
+prefix: "<gray>[<aqua>Example</aqua>]</gray> "
+coins: "<prefix>You have <yellow><amount></yellow> coins."
+warp-teleport: "<prefix>Teleporting to <aqua><warp></aqua>..."
+
+# Your own messages. Trellis never adds or removes keys here.
+custom:
+  welcome: "<green>Welcome!"

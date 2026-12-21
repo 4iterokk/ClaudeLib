@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/Trellis/master/schema/menu.schema.json
+#
+# Opened from showcase.yml: non-chest inventory_type, forced legacy text, args via [open], [back].
+menu_title: "&8Hopper &7for &b{arg:who}"
+inventory_type: HOPPER             # 5 slots; size/rows would be ignored (warning)
+text_format: legacy                # force & codes even if text contains < >
+args: [who]
+open_command: showcase-hopper      # single string form
+register_command: false            # declared, but no /showcase-hopper command is registered
+
+items:
+  back:
+    material: OAK_DOOR
+    slot: 0
+    display_name: "&eBack"
+    lore: ["&7[back] reopens the showcase", "&7with its page and state"]
+    click_commands: ["[back]"]
+
+  info:
+    material: "head-{arg:who}"     # head-<name>; placeholders allowed
+    slot: 2
+    display_name: "&b{arg:who}"
+    lore: ["&7Received as {arg:who}", "&7Literal <not a tag> in legacy mode"]
+
+  close:
+    material: BARRIER
+    slot: 4
+    display_name: "&cClose"
+    click_commands: ["[close]"]

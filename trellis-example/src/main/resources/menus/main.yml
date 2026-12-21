@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/Trellis/master/schema/menu.schema.json
+menu_title: "<gradient:#ff5555:#ffaa00>Example</gradient> <gray>menu"
+rows: 3
+open_command: [examplemenu, em]
+open_sound: "minecraft:block.chest.open 1 1"
+
+# Optional opening animation: tick after opening -> slots that appear (others show at once).
+animation:
+  frames:
+    0: [4]
+    3: [11, 15]
+    6: [13]
+  sound: "minecraft:block.note_block.hat 0.6 1.6"
+  finish_sound: "minecraft:block.note_block.chime 0.6 1.2"
+
+items:
+  filler:
+    material: GRAY_STAINED_GLASS_PANE
+    slots: [0-26]
+    hide_tooltip: true
+    priority: 100
+
+  profile:
+    material: PLAYER_HEAD
+    skull_owner: "{player}"
+    slot: 4
+    update: true
+    display_name: "<aqua>{player}"
+    lore:
+      - "<gray>Coins: <gold>{trellisexample:coins}"
+      - ""
+      - "<yellow>Left-click <gray>— heal"
+      - "<yellow>Right-click <gray>— +25 coins"
+    left_click_commands:
+      - "[trellisexample:heal]"
+      - "[actionbar] <green>Healed!"
+    right_click_commands:
+      - "[player] example coins"
+      - "[refresh]"
+    click_requirement:
+      requirements:
+        cooldown: { type: cooldown, key: profile, ticks: 10 }
+      deny_commands:
+        - "[actionbar] <red>Slow down!"
+
+  warps:
+    material: COMPASS
+    slot: 11
+    display_name: "<green>Warps"
+    lore: ["<gray>Paginated list from an ItemSource"]
+    click_commands:
+      - "[open] warps"
+
+  vip:
+    material: DIAMOND
+    slot: 13
+    priority: 1
+    display_name: "<gold><bold>Rich club"
+    lore: ["<gray>Needs 50 coins"]
+    glow: true
+    view_requirement:
+      requirements:
+        rich: { type: trellisexample:has coins, amount: 50 }
+    click_commands:
+      - "[message] <gold>Welcome to the rich club, {player}!"
+
+  vip_locked:
+    material: COAL
+    slot: 13
+    priority: 2
+    display_name: "<dark_gray>Rich club"
+    lore: ["<gray>Collect <gold>50 coins</gold> first"]
+
+  close:
+    material: BARRIER
+    slot: 15
+    display_name: "<red>Close"
+    click_commands:
+      - "[close]"
