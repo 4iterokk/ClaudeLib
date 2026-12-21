@@ -2,6 +2,6 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "claudelib"
+rootProject.name = "trellis"
 
-include("claudelib-api", "claudelib-core", "claudelib-example")
+include("trellis-api", "trellis-core", "trellis-example")

@@ -2,10 +2,10 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-api/claudelib.claudelib-api.main.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-api/claudelib.claudelib-api.main.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.main.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.main.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.test.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-core/claudelib.claudelib-core.test.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/claudelib-example/claudelib.claudelib-example.main.iml" filepath="$PROJECT_DIR$/.idea/modules/claudelib-example/claudelib.claudelib-example.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/trellis-api/trellis.trellis-api.main.iml" filepath="$PROJECT_DIR$/.idea/modules/trellis-api/trellis.trellis-api.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/trellis-core/trellis.trellis-core.main.iml" filepath="$PROJECT_DIR$/.idea/modules/trellis-core/trellis.trellis-core.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/trellis-core/trellis.trellis-core.test.iml" filepath="$PROJECT_DIR$/.idea/modules/trellis-core/trellis.trellis-core.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/trellis-example/trellis.trellis-example.main.iml" filepath="$PROJECT_DIR$/.idea/modules/trellis-example/trellis.trellis-example.main.iml" />
     </modules>
   </component>
 </project>

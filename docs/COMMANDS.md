@@ -1,8 +1,8 @@
-# Commands — `ClaudeLib.api().commands()`
+# Commands — `Trellis.api().commands()`
 
-One command style for every plugin built on ClaudeLib: a fluent `ClaudeCommand` builder with
+One command style for every plugin built on Trellis: a fluent `TrellisCommand` builder with
 subcommands, typed arguments, flags (`-silent`), permissions, sender checks, cooldowns, generated help/usage and tab
-completion. Messages come from ClaudeLib's `messages.yml` (`command-*` keys), so all plugins look the same.
+completion. Messages come from Trellis's `messages.yml` (`command-*` keys), so all plugins look the same.
 
 - Commands are registered at runtime through the server's CommandMap: **no `commands:` entry in
   `plugin.yml`**. If another plugin owns the label, yours stays reachable as `/<yourplugin>:<name>`.
@@ -19,7 +19,7 @@ static final Argument<Player> TARGET = Argument.player("target");
 static final Argument<Integer> AMOUNT = Argument.integer("amount", 1, 1000).optional(25);
 static final Argument<String> REASON = Argument.greedyString("reason").optional("Banned by an operator");
 static final Flag<Boolean> SILENT = Flag.of("silent").aliases("s")         // -silent / -s at the end
-        .permission("claudeexample.ban.silent");
+        .permission("trellisexample.ban.silent");
 ```
 
 | Factory | Value | Notes |
@@ -65,31 +65,31 @@ Add them with `.flag(SILENT)` / `.flags(SILENT, DAYS)`; usage shows `[-silent] [
 ## Builder
 <!-- snippet:command-builder -->
 ```java
-ClaudeCommand.builder(this, "example")
+TrellisCommand.builder(this, "example")
         .aliases("ex")
-        .description("ClaudeLib demo")
+        .description("Trellis demo")
         .playerOnly()
         .executes(ctx -> confirm(ctx.player(), "reset coins", () -> {   // plain /example
             coins.remove(ctx.player().getUniqueId());
             ctx.reply("<gray>Coins reset.");
         }))
-        .subcommand(ClaudeCommand.sub("coins")
+        .subcommand(TrellisCommand.sub("coins")
                 .description("Add coins")
                 .playerOnly()
                 .argument(AMOUNT)                                       // /example coins [amount]
                 .cooldownTicks(20)
                 .executes(ctx -> giveCoins(ctx.player(), ctx.get(AMOUNT))))
-        .subcommand(ClaudeCommand.sub("holograms")
+        .subcommand(TrellisCommand.sub("holograms")
                 .description("Hologram demo")
                 .playerOnly()
                 .executes(ctx -> spawnHolograms(ctx.player().getLocation().add(0, 2.5, 0))))
-        .subcommand(ClaudeCommand.sub("particles")
+        .subcommand(TrellisCommand.sub("particles")
                 .description("Particle demo")
                 .playerOnly()
                 .executes(ctx -> particles(ctx.player())))
-        .subcommand(ClaudeCommand.sub("ban")
+        .subcommand(TrellisCommand.sub("ban")
                 .description("Ban animation")
-                .permission("claudeexample.ban")                        // + parent permissions
+                .permission("trellisexample.ban")                        // + parent permissions
                 .arguments(TARGET, REASON)                              // /example ban <target> [reason...]
                 .flag(SILENT)                                           // ... [-silent]
                 .executes(ctx -> {
@@ -98,7 +98,7 @@ ClaudeCommand.builder(this, "example")
                         ctx.fail("<red>You cannot ban yourself.");    // throws CommandException
                     }
                     if (!ctx.has(SILENT)) {                             // /example ban Steve griefing -s
-                        Bukkit.broadcast(ClaudeLib.api().colors().colorize("&c" + target.getName() + " was banned."));
+                        Bukkit.broadcast(Trellis.api().colors().colorize("&c" + target.getName() + " was banned."));
                     }
                     banWithAnimation(target, ctx.get(REASON));
                 }))
@@ -107,8 +107,8 @@ ClaudeCommand.builder(this, "example")
 
 | Method | Notes |
 |---|---|
-| `ClaudeCommand.builder(plugin, name)` | top-level command |
-| `ClaudeCommand.sub(name)` | subcommand, passed to `.subcommand(...)` |
+| `TrellisCommand.builder(plugin, name)` | top-level command |
+| `TrellisCommand.sub(name)` | subcommand, passed to `.subcommand(...)` |
 | `.aliases(...)`, `.description(text)` | description is shown in help |
 | `.permission(node)` | required together with all parents' permissions; hidden from help/tab otherwise |
 | `.playerOnly()`, `.consoleOnly()`, `.senders(SenderType)` | default `ANY` |
@@ -118,7 +118,7 @@ ClaudeCommand.builder(this, "example")
 | `.cooldownTicks(n)` | per player and node, after a successful run |
 | `.hidden()` | runs, but not shown in help or tab completion |
 | `.usage("<x> <y> <z>")` | replaces the generated argument usage |
-| `.build()` / `.register()` | `register()` = `ClaudeLib.api().commands().register(build())` |
+| `.build()` / `.register()` | `register()` = `Trellis.api().commands().register(build())` |
 
 Invalid definitions (no executor and no subcommands, required after optional, greedy not last,
 duplicate argument, flag or subcommand names) throw `IllegalArgumentException` on `build()`.
@@ -144,9 +144,9 @@ ArgumentType<Warp> warpType = ArgumentTypes.of("warp",
         (sender, prefix) -> List.copyOf(warps.keySet()));               // filtered by prefix for you
 Argument<Warp> warpArg = Argument.of("warp", warpType);
 
-ClaudeCommand.builder(this, "exwarp")
+TrellisCommand.builder(this, "exwarp")
         .description("Teleport to a warp")
-        .permission("claudeexample.warp")
+        .permission("trellisexample.warp")
         .playerOnly()
         .argument(warpArg)
         .executes(ctx -> {
@@ -170,7 +170,7 @@ uses `command-invalid-number` from `messages.yml`. Implement `ArgumentType<T>` d
 5. Arguments parsed in order; missing required or extra words → `command-usage`; parse errors → the type's message.
 6. Cooldown → `command-cooldown`, then the executor.
 
-## Messages (`plugins/ClaudeLib/messages.yml`)
+## Messages (`plugins/Trellis/messages.yml`)
 `command-no-permission`, `command-players-only`, `command-console-only`, `command-usage` (`<usage>`),
 `command-unknown-subcommand` (`<input>`, `<command>`), `command-help-header` (`<command>`, `<description>`),
 `command-help-entry` (`<usage>`, `<description>`), `command-cooldown` (`<seconds>`), `command-error`,
@@ -180,5 +180,5 @@ uses `command-invalid-number` from `messages.yml`. Implement `ArgumentType<T>` d
 (`<flag>`, `<usage>`). `<argument>` (`-name` for flags) and `<input>` are available in every argument error.
 
 ## Verify
-`/claudelib dump-registry` lists every command under `commands` with owner, usage, permission,
+`/trellis dump-registry` lists every command under `commands` with owner, usage, permission,
 arguments, flags and subcommands.

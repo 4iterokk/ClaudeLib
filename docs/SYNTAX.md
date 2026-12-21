@@ -1,7 +1,7 @@
-# ClaudeLib menu syntax
+# Trellis menu syntax
 
 Menus live in the owning plugin's folder, by convention `plugins/<Plugin>/menus/*.yml`, loaded with
-`ClaudeLib.api().menus().loadDirectory(plugin, path)` (recursive). The file name without `.yml`
+`Trellis.api().menus().loadDirectory(plugin, path)` (recursive). The file name without `.yml`
 (lower-cased, other characters → `_`) is the menu id unless `id:` is set. The full id is
 `<plugin namespace>:<id>`, where the namespace is the plugin name in lower case.
 
@@ -9,19 +9,19 @@ Menus live in the owning plugin's folder, by convention `plugins/<Plugin>/menus/
 id: shop          # [open] shop  — without it, shop_menu.yml would be opened as [open] shop_menu
 ```
 
-`[open] <id>` and `/claudelib open <id>` look up a bare id in the current plugin first, then as the
+`[open] <id>` and `/trellis open <id>` look up a bare id in the current plugin first, then as the
 only menu with that id across all plugins. If two plugins share the id, use `plugin:id`.
 
 The JSON Schema [`schema/menu.schema.json`](../schema/menu.schema.json) lists exactly the keys the
 parser accepts (a unit test keeps them in sync). Add this first line for IDE validation:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/Trellis/master/schema/menu.schema.json
 ```
 
 A commented menu that uses every key below is shipped as
-[`claudelib-example/.../menus/showcase.yml`](../claudelib-example/src/main/resources/menus/showcase.yml)
-(plus [`showcase_hopper.yml`](../claudelib-example/src/main/resources/menus/showcase_hopper.yml));
+[`trellis-example/.../menus/showcase.yml`](../trellis-example/src/main/resources/menus/showcase.yml)
+(plus [`showcase_hopper.yml`](../trellis-example/src/main/resources/menus/showcase_hopper.yml));
 a test keeps it free of errors and warnings.
 
 ## Error handling
@@ -155,8 +155,8 @@ load errors; unknown flags are warnings with a "did you mean" hint.
 **Modifiers** (before the type, combinable): `<delay=20>` (or `<delay=2s>`) runs later, `<chance=50>` runs
 with N % probability — e.g. `"<delay=40> <chance=10> [message] <gold>Lucky!"`.
 
-**Custom actions** registered by other plugins are namespaced: `[claudeduels:queue] ranked`.
-Run `/claudelib dump-registry` to list every registered action. Full reference: [ACTIONS.md](ACTIONS.md).
+**Custom actions** registered by other plugins are namespaced: `[duels:queue] ranked`.
+Run `/trellis dump-registry` to list every registered action. Full reference: [ACTIONS.md](ACTIONS.md).
 A single string is accepted where a list is expected.
 
 ## Text
@@ -176,7 +176,7 @@ All text (titles, names, lore, messages, `messages.yml`) supports these colour f
 - `text_format: minimessage` — MiniMessage only (`&a` stays literal).
   `text_format: legacy` — legacy/hex codes only (`<` stays literal).
 - Parsed text is cached, so static and `update: true` items cost almost nothing to re-render.
-  Plugins can use the same parser via `ClaudeLib.api().colors()` (see AGENT_GUIDE.md, recipe 7).
+  Plugins can use the same parser via `Trellis.api().colors()` (see AGENT_GUIDE.md, recipe 7).
 - Names and lore are not italic unless the text says so.
 
 ## Placeholders
@@ -265,7 +265,7 @@ items:
 - The animation plays on every open, including `[back]` and page-independent reopens; page changes
   and title changes do not restart it.
 - A broken `animation:` block never stops the menu from loading: bad frames are reported by
-  `/claudelib validate` and skipped; with no valid frame the menu opens without animation.
+  `/trellis validate` and skipped; with no valid frame the menu opens without animation.
 - Java: `Menu.builder(...).animation(MenuAnimation.builder().frame(0, 13).frame(2, "12,14").build())`;
   at runtime `MenuSession#isAnimating()` / `#skipAnimation()`.
 
@@ -274,6 +274,6 @@ items:
 - Opening a menu while another is open switches to it and pushes the previous one (menu, args,
   page, state) onto a history stack (max 16). `[back]` returns to it; with no history `[back]` closes.
 - Opening or closing from inside a click handler is deferred to the next tick.
-- `/claudelib reload [plugin]` re-parses the plugin's menu directories asynchronously, swaps them in
+- `/trellis reload [plugin]` re-parses the plugin's menu directories asynchronously, swaps them in
   on the main thread and — with `reopen-on-reload: true` — reopens the menus players had open.
   Menus built in Java are kept.

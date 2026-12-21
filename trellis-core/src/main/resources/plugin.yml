@@ -1,0 +1,38 @@
+name: Trellis
+version: '${version}'
+main: dev.trellis.core.TrellisPlugin
+api-version: '1.21.4'
+description: Standard YAML + Java menus (GUIs) for Paper plugins.
+website: https://github.com/4iterokk/Trellis
+softdepend: [PlaceholderAPI, Vault, packetevents]
+load: STARTUP
+
+commands:
+  trellis:
+    description: Trellis admin commands.
+    usage: /trellis <reload|open|list|validate|dump-registry|debug>
+    aliases: [clib]
+
+permissions:
+  trellis.admin:
+    description: All Trellis commands.
+    default: op
+    children:
+      trellis.command.reload: true
+      trellis.command.open: true
+      trellis.command.list: true
+      trellis.command.validate: true
+      trellis.command.dump-registry: true
+      trellis.command.debug: true
+  trellis.command.reload:
+    default: op
+  trellis.command.open:
+    default: op
+  trellis.command.list:
+    default: op
+  trellis.command.validate:
+    default: op
+  trellis.command.dump-registry:
+    default: op
+  trellis.command.debug:
+    default: op

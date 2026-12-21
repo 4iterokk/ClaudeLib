@@ -1,11 +1,11 @@
-# ClaudeLib
+# Trellis
 
 A shared toolkit for Paper **1.21.4+** plugins. It gives every plugin the same way to do the common
 work (menus, commands, text, holograms, particles and config files), so plugins look and behave
 alike and stay short.
 
 ```java
-ClaudeLibApi api = ClaudeLib.api();
+TrellisApi api = Trellis.api();
 api.menus()        // GUI menus from YAML or a Java builder
 api.commands()     // commands with subcommands, typed arguments, flags, help and tab completion
 api.actions()      // "[actionbar] Hi -d:3s" action lines, usable anywhere (menus, holograms, your code)
@@ -20,7 +20,7 @@ api.files()        // adds new keys to users' config/messages/menu files, keepin
 | Area | What you get | Docs |
 |---|---|---|
 | **Menus (GUI)** | DeluxeMenus-style YAML **or** a fluent Java builder, both producing the same immutable definition. Requirements, pagination, live updates, opening animations, `[back]` history, dynamic open commands, PlaceholderAPI, Vault. **Safe by default:** every click and drag in a menu is cancelled, menu items carry a PDC marker and are removed if they ever leak. | [SYNTAX](docs/SYNTAX.md) · [RECIPES](docs/RECIPES.md) |
-| **Commands** | One `ClaudeCommand` builder for every plugin: subcommands, aliases, typed arguments (player, number, world, material, enum, custom), trailing flags (`-silent`, `-days:7`), inherited permissions, sender checks, cooldowns, generated help/usage and tab completion. No `plugin.yml` entries. | [COMMANDS](docs/COMMANDS.md) |
+| **Commands** | One `TrellisCommand` builder for every plugin: subcommands, aliases, typed arguments (player, number, world, material, enum, custom), trailing flags (`-silent`, `-days:7`), inherited permissions, sender checks, cooldowns, generated help/usage and tab completion. No `plugin.yml` entries. | [COMMANDS](docs/COMMANDS.md) |
 | **Actions** | 24 built-in actions (`[message]`, `[title]`, `[sound]`, `[bossbar]`, `[effect]`, `[console]`, `[particle]`...) with flags and `<delay>`/`<chance>` modifiers. Plugins register their own. | [ACTIONS](docs/ACTIONS.md) |
 | **Requirements** | Permission, string/number comparisons, items, exp, money, distance, cooldowns, pages. Custom requirement types. | [REQUIREMENTS](docs/REQUIREMENTS.md) |
 | **Text & colours** | MiniMessage, `&` codes, `&#RRGGBB`, `§x` hex and `<#RRGGBB>` mixed freely, cached; placeholders `{player}`, `{arg:x}`, custom providers and PlaceholderAPI; player input escaped. | [SYNTAX](docs/SYNTAX.md) |
@@ -33,20 +33,20 @@ automatically when that plugin disables.
 
 ## Samples
 
-Java samples below are taken from [`claudelib-example`](claudelib-example/src/main/java/dev/claudelib/example/ExamplePlugin.java),
+Java samples below are taken from [`trellis-example`](trellis-example/src/main/java/dev/trellis/example/ExamplePlugin.java),
 which the build compiles (shortened in places). `this` is your `JavaPlugin`.
 
 ### GUI menus — YAML
 
 ```yaml
 # src/main/resources/menus/warps.yml  (menu id = file name: warps)
-# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/Trellis/master/schema/menu.schema.json
 menu_title: "<dark_aqua>Warps <gray>({page}/{max_page})"
 size: 54
 open_command: [warps]               # registers /warps
 pagination:
   slots: "10-16,19-25,28-34"
-  source: claudeexample:warps       # ItemSource registered in Java (below)
+  source: trellisexample:warps       # ItemSource registered in Java (below)
 
 items:
   entry:
@@ -85,7 +85,7 @@ items:
 // Load every menu in plugins/<YourPlugin>/menus/
 saveResource("menus/main.yml", false);
 saveResource("menus/warps.yml", false);
-MenuService menus = ClaudeLib.api().menus();
+MenuService menus = Trellis.api().menus();
 LoadResult result = menus.loadDirectory(this, getDataFolder().toPath().resolve("menus"));
 result.errors().forEach(e -> getLogger().warning(e.toString())); // file:line path: message
 
@@ -124,11 +124,11 @@ MenuDefinition confirm = Menu.builder(this, "confirm")
                 .item(ItemTemplate.of(Material.RED_WOOL).name("<red>No"))
                 .actions("[back]"))                // string actions work in Java too
         .build();
-ClaudeLib.api().menus().register(confirm);
+Trellis.api().menus().register(confirm);
 
 // Open it with typed values
 Runnable reset = () -> coins.remove(player.getUniqueId());
-ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
+Trellis.api().menus().open(player, MenuId.of(this, "confirm"),
         MenuContext.builder()
                 .put(CALLBACK, reset)              // ContextKey<Runnable>
                 .put(QUESTION, "Reset coins?")     // shown via {ctx:question}
@@ -142,21 +142,21 @@ static final Argument<Player> TARGET = Argument.player("target");
 static final Argument<Integer> AMOUNT = Argument.integer("amount", 1, 1000).optional(25);
 static final Argument<String> REASON = Argument.greedyString("reason").optional("Banned by an operator");
 static final Flag<Boolean> SILENT = Flag.of("silent").aliases("s")         // -silent / -s at the end
-        .permission("claudeexample.ban.silent");
+        .permission("trellisexample.ban.silent");
 
-ClaudeCommand.builder(this, "example")
+TrellisCommand.builder(this, "example")
         .aliases("ex")
-        .description("ClaudeLib demo")
+        .description("Trellis demo")
         .playerOnly()
         .executes(ctx -> ctx.reply("<gray>Try <yellow>/example coins"))   // plain /example
-        .subcommand(ClaudeCommand.sub("coins")
+        .subcommand(TrellisCommand.sub("coins")
                 .description("Add coins")
                 .argument(AMOUNT)                                       // /example coins [amount]
                 .cooldownTicks(20)
                 .executes(ctx -> giveCoins(ctx.player(), ctx.get(AMOUNT))))
-        .subcommand(ClaudeCommand.sub("ban")
+        .subcommand(TrellisCommand.sub("ban")
                 .description("Ban animation")
-                .permission("claudeexample.ban")                        // + parent permissions
+                .permission("trellisexample.ban")                        // + parent permissions
                 .arguments(TARGET, REASON)                              // /example ban <target> [reason...]
                 .flag(SILENT)                                           // ... [-silent]
                 .executes(ctx -> {
@@ -165,7 +165,7 @@ ClaudeCommand.builder(this, "example")
                         ctx.fail("<red>You cannot ban yourself.");    // throws CommandException
                     }
                     if (!ctx.has(SILENT)) {                             // /example ban Steve griefing -s
-                        Bukkit.broadcast(ClaudeLib.api().colors().colorize("&c" + target.getName() + " was banned."));
+                        Bukkit.broadcast(Trellis.api().colors().colorize("&c" + target.getName() + " was banned."));
                     }
                     banWithAnimation(target, ctx.get(REASON));
                 }))
@@ -186,8 +186,8 @@ ArgumentType<Warp> warpType = ArgumentTypes.of("warp",
         (sender, prefix) -> List.copyOf(warps.keySet()));               // filtered by prefix for you
 Argument<Warp> warpArg = Argument.of("warp", warpType);
 
-ClaudeCommand.builder(this, "exwarp")
-        .permission("claudeexample.warp")
+TrellisCommand.builder(this, "exwarp")
+        .permission("trellisexample.warp")
         .playerOnly()
         .argument(warpArg)
         .executes(ctx -> ctx.player().teleport(ctx.get(warpArg).location()))
@@ -198,7 +198,7 @@ ClaudeCommand.builder(this, "exwarp")
 
 ```java
 // Run action lines anywhere — no menu needed
-ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
+Trellis.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
 
 // Compile once (e.g. from config), run many times; {arg:amount} comes from the context
 ActionScript coinReward = api.actions().compile(this,
@@ -208,7 +208,7 @@ ActionScript coinReward = api.actions().compile(this,
 coinReward.errors().forEach(e -> getLogger().warning(e.toString()));
 coinReward.run(player, MenuContext.builder().arg("amount", "25").build());
 
-// Your own action with flags. YAML: "[claudeexample:give_coins] 25 -silent"
+// Your own action with flags. YAML: "[trellisexample:give_coins] 25 -silent"
 api.actions().register(this, ActionType.builder("give_coins")
         .description("Gives the player coins")
         .flag(ActionFlag.integer("amount", "Coins to give (default 10)", "a"))
@@ -227,13 +227,13 @@ api.actions().register(this, ActionType.builder("give_coins")
 ### Requirements and placeholders
 
 ```java
-// YAML: { type: claudeexample:has coins, amount: 50 }
+// YAML: { type: trellisexample:has coins, amount: 50 }
 api.requirements().register(this, "has coins", RequirementFactory.of(cfg -> {
     int amount = cfg.requireInt("amount");
     return ctx -> coins.getOrDefault(ctx.player().getUniqueId(), 0) >= amount;
 }), "amount: <int>");
 
-// YAML: "{claudeexample:coins}"
+// YAML: "{trellisexample:coins}"
 api.placeholders().register(this, "coins",
         (ctx, key) -> String.valueOf(coins.getOrDefault(ctx.player().getUniqueId(), 0)));
 ```
@@ -242,16 +242,16 @@ api.placeholders().register(this, "coins",
 rich_club:
   material: GOLD_BLOCK
   slot: 13
-  lore: ["<gray>Coins: <gold>{claudeexample:coins}"]
+  lore: ["<gray>Coins: <gold>{trellisexample:coins}"]
   view_requirement:
     requirements:
-      rich: { type: claudeexample:has coins, amount: 50 }
+      rich: { type: trellisexample:has coins, amount: 50 }
 ```
 
 ### Colours
 
 ```java
-Colorizer colors = ClaudeLib.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
+Colorizer colors = Trellis.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
 player.sendMessage(colors.colorize("&#0098FFYou have <bold>" + coins + "</bold> &6coins"));
 player.sendMessage(colors.colorize(player, "&7Balance: &a%vault_eco_balance%"));   // + PlaceholderAPI
 meta.displayName(colors.colorizeItem("&6Legendary Sword"));                         // no italics
@@ -261,7 +261,7 @@ String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");                  
 ### Holograms
 
 ```java
-HologramService holograms = ClaudeLib.api().holograms();
+HologramService holograms = Trellis.api().holograms();
 
 // Display entities: billboard, background, shadow, scale
 Hologram display = Hologram.builder(this, "display")
@@ -307,7 +307,7 @@ holograms.remove(this, "display");
 ### Particles
 
 ```java
-ParticleService particles = ClaudeLib.api().particles();
+ParticleService particles = Trellis.api().particles();
 Location feet = player.getLocation();
 
 // One-shot effects and shapes
@@ -324,7 +324,7 @@ ParticleAnimation shock = ParticleAnimation.builder()
         .at(20, f -> f.spawn(ParticleEffect.of(Particle.EXPLOSION)))
         .backend(ParticleBackend.AUTO)                       // async packets if packetevents is installed
         .build();
-particles.register(this, "shock", shock);                    // YAML: "[particle_animation] claudeexample:shock"
+particles.register(this, "shock", shock);                    // YAML: "[particle_animation] trellisexample:shock"
 particles.play(this, shock, ParticleTarget.follow(player))
         .whenDone(t -> player.sendMessage("Shock done, cancelled: " + t.isCancelled()));
 
@@ -336,7 +336,7 @@ particles.play(this, ParticlePresets.ban(), target.getLocation())
 ### File updater
 
 ```java
-FileUpdater files = ClaudeLib.api().files();
+FileUpdater files = Trellis.api().files();
 files.update(this, "config.yml");             // creates it, or adds keys new in this version
 reloadConfig();                               // getConfig() now sees the added keys
 files.update(this, "messages.yml", UpdateOptions.builder()
@@ -347,16 +347,16 @@ files.update(this, "messages.yml", UpdateOptions.builder()
 
 ## Use it in your plugin
 
-1. Put `ClaudeLib.jar` in `plugins/` (optional: PlaceholderAPI, Vault, packetevents).
-2. Add `depend: [ClaudeLib]` to your `plugin.yml`.
-3. Depend on the API with `compileOnly` from [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) (any git tag works):
+1. Put `Trellis.jar` in `plugins/` (optional: PlaceholderAPI, Vault, packetevents).
+2. Add `depend: [Trellis]` to your `plugin.yml`.
+3. Depend on the API with `compileOnly` from [JitPack](https://jitpack.io/#4iterokk/Trellis) (any git tag works):
 
 ```kotlin
 repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://jitpack.io")
 }
-dependencies { compileOnly("com.github.4iterokk:ClaudeLib:v2.0") }
+dependencies { compileOnly("com.github.4iterokk:Trellis:v3.0") }
 ```
 
 Start with the [agent guide](docs/AGENT_GUIDE.md): setup, copy-paste recipes for every area, all keys
@@ -364,19 +364,19 @@ and common mistakes. It is written to be pasted into another project's `AGENTS.m
 
 ## Tooling
 
-- `/claudelib validate <plugin:menu|file>` — menu errors with `file:line path: message (hint)`.
-- `/claudelib dump-registry` — `registry.json` with every action, requirement, placeholder, menu,
+- `/trellis validate <plugin:menu|file>` — menu errors with `file:line path: message (hint)`.
+- `/trellis dump-registry` — `registry.json` with every action, requirement, placeholder, menu,
   command, hologram and particle animation currently registered.
-- `/claudelib reload [plugin]`, `/claudelib open`, `/claudelib list`, `/claudelib debug <player>`.
+- `/trellis reload [plugin]`, `/trellis open`, `/trellis list`, `/trellis debug <player>`.
 - [schema/menu.schema.json](schema/menu.schema.json) — JSON Schema for menu files (IDE validation).
 
 ## Modules
 
 | Module | Purpose |
 |---|---|
-| `claudelib-api` | Public API: depend on it with `compileOnly`, never shade it |
-| `claudelib-core` | The plugin (`ClaudeLib.jar`) |
-| `claudelib-example` | Example plugin; every Java snippet in `docs/` is compiled from it |
+| `trellis-api` | Public API: depend on it with `compileOnly`, never shade it |
+| `trellis-core` | The plugin (`Trellis.jar`) |
+| `trellis-example` | Example plugin; every Java snippet in `docs/` is compiled from it |
 
 ## Build
 
@@ -384,8 +384,8 @@ and common mistakes. It is written to be pasted into another project's `AGENTS.m
 ./gradlew build
 ```
 
-The plugin jar is `claudelib-core/build/libs/ClaudeLib-<version>.jar`. `./gradlew :claudelib-core:runServer`
-starts a Paper 1.21.4 test server with ClaudeLib and the example plugin.
+The plugin jar is `trellis-core/build/libs/Trellis-<version>.jar`. `./gradlew :trellis-core:runServer`
+starts a Paper 1.21.4 test server with Trellis and the example plugin.
 
 ## Docs
 
@@ -394,4 +394,4 @@ starts a Paper 1.21.4 test server with ClaudeLib and the example plugin.
 [Holograms](docs/HOLOGRAMS.md) · [Particles](docs/PARTICLES.md) · [File updater](docs/FILES.md) ·
 [Changelog](CHANGELOG.md)
 
-Working on ClaudeLib itself: [AGENTS.md](AGENTS.md) (spec, read first) · [TO-DO.md](TO-DO.md) (open tasks)
+Working on Trellis itself: [AGENTS.md](AGENTS.md) (spec, read first) · [TO-DO.md](TO-DO.md) (open tasks)

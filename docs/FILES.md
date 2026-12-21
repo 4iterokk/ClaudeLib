@@ -1,6 +1,6 @@
 # File updater
 
-`ClaudeLib.api().files()` keeps YAML files in your data folder (`config.yml`, `messages.yml`, language
+`Trellis.api().files()` keeps YAML files in your data folder (`config.yml`, `messages.yml`, language
 files, menus…) up to date with the copies bundled in your jar. When you ship a new version that adds
 keys, servers get them automatically — no more outdated `messages.yml` with `Missing message: …`.
 
@@ -11,7 +11,7 @@ Call it **before** loading the file — in `onEnable` and in your reload command
 
 <!-- snippet:file-updater -->
 ```java
-FileUpdater files = ClaudeLib.api().files();
+FileUpdater files = Trellis.api().files();
 files.update(this, "config.yml");             // creates it, or adds keys new in this version
 reloadConfig();                               // getConfig() now sees the added keys
 files.update(this, "messages.yml", UpdateOptions.builder()
@@ -67,11 +67,11 @@ version_key: null            # .versionKey("config-version") always overwritten 
 
 `UpdateResult(file, status, added, removed, backup, error)`; `changed()` is true for `CREATED`/`UPDATED`.
 `added` lists the top-most missing paths (adding section `warps` reports `warps`, not every child).
-ClaudeLib already logs `Updated messages.yml: added 2 key(s) [coins, warp-teleport]` to your
+Trellis already logs `Updated messages.yml: added 2 key(s) [coins, warp-teleport]` to your
 plugin's logger, so checking the result is optional.
 
 ## Notes
 
 - Blocking file I/O; call it at startup (normal for config loading) or from an async task.
-- ClaudeLib uses it for its own `config.yml` and `messages.yml` (on start and `/claudelib reload`).
+- Trellis uses it for its own `config.yml` and `messages.yml` (on start and `/trellis reload`).
 - Menu files: pass `.ignore("items")` so players' custom items are never re-added after deletion.

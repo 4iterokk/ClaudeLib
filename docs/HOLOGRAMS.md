@@ -1,7 +1,7 @@
 # Holograms
 
-ClaudeLib holograms: one API, three backends chosen per hologram in code. Obtain the service with
-`ClaudeLib.api().holograms()` or start with `Hologram.builder(plugin, id)`. Java API only (no YAML yet).
+Trellis holograms: one API, three backends chosen per hologram in code. Obtain the service with
+`Trellis.api().holograms()` or start with `Hologram.builder(plugin, id)`. Java API only (no YAML yet).
 
 ## Types
 
@@ -12,7 +12,7 @@ ClaudeLib holograms: one API, three backends chosen per hologram in code. Obtain
 | `PACKET` | client-side display entities sent with packetevents; nothing on the server | **per viewer** | `packetevents` plugin | per-player text, many holograms, zero server entities |
 
 - Real-entity holograms (`ARMOR_STAND`, `DISPLAY`) are **not saved** to the world (non-persistent, PDC
-  marker `claudelib:hologram`); when their chunk unloads they vanish and come back once it loads.
+  marker `trellis:hologram`); when their chunk unloads they vanish and come back once it loads.
 - `PACKET` sends the hologram to players in the same world within `viewDistance` (checked every 10 ticks)
   and re-sends it after world changes and respawns.
 - Check `holograms().isAvailable(HologramType.PACKET)` before using `PACKET`, otherwise `spawn` throws
@@ -23,7 +23,7 @@ ClaudeLib holograms: one API, three backends chosen per hologram in code. Obtain
 
 <!-- snippet:hologram-basic -->
 ```java
-HologramService holograms = ClaudeLib.api().holograms();
+HologramService holograms = Trellis.api().holograms();
 
 // Legacy armor stands: works everywhere, text is the same for every player.
 Hologram legacy = Hologram.builder(this, "legacy")
@@ -89,11 +89,11 @@ Each line gets an invisible click box (`Interaction` entity, or a client-side on
 
 <!-- snippet:hologram-update -->
 ```java
-ClaudeLib.api().holograms().find(this, "legacy").ifPresent(h -> {
+Trellis.api().holograms().find(this, "legacy").ifPresent(h -> {
     h.setLine(1, "&7Updated by code");       // in place, no respawn
     h.teleport(at.clone().add(0, 1, 0));      // move it
 });
-ClaudeLib.api().holograms().remove(this, "display");   // or display.delete()
+Trellis.api().holograms().remove(this, "display");   // or display.delete()
 ```
 
 `setLine` / `setLines` update in place when the line count and kinds (text/item) stay the same, otherwise
@@ -141,4 +141,4 @@ All settings are also available as `HologramSettings.builder()` → `settings(Ho
 
 ## Debug
 
-`/claudelib dump-registry` lists every live hologram (owner, id, type, lines) and which types are available.
+`/trellis dump-registry` lists every live hologram (owner, id, type, lines) and which types are available.

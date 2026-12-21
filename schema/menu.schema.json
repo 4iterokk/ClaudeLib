@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json",
-  "title": "ClaudeLib menu",
-  "description": "A ClaudeLib (DeluxeMenus-style) menu file. Add '# yaml-language-server: $schema=<this url>' to the top of a menu file for IDE validation.",
+  "$id": "https://raw.githubusercontent.com/4iterokk/Trellis/master/schema/menu.schema.json",
+  "title": "Trellis menu",
+  "description": "A Trellis (DeluxeMenus-style) menu file. Add '# yaml-language-server: $schema=<this url>' to the top of a menu file for IDE validation.",
   "type": "object",
   "required": [
     "menu_title"

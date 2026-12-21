@@ -1,4 +1,4 @@
-# TO-DO — ClaudeLib
+# TO-DO — Trellis
 
 > Open work for this repo. Spec and rules: [`AGENTS.md`](AGENTS.md) (read it first).
 > Take a task, finish it in one Conventional Commit, then tick it (`[x]`) or remove it here in the same commit.
@@ -6,20 +6,20 @@
 
 ## Done (milestones M1–M6, releases up to 2.0)
 - [x] M1 Skeleton: Gradle multi-module, `plugin.yml`, run-paper, CI, public API.
-- [x] M2 Static menus: YAML parser with line numbers, item renderer, safety listeners, `/claudelib open|reload`.
+- [x] M2 Static menus: YAML parser with line numbers, item renderer, safety listeners, `/trellis open|reload`.
 - [x] M3 Logic: text pipeline (placeholders, PAPI, MiniMessage/legacy/hex, escaping), action and requirement engines.
 - [x] M4 Dynamic: `update_interval`, pagination with `ItemSource`, `[back]` history, opening animations.
 - [x] M5 Agent kit: docs, `AGENT_GUIDE.md`, `llms.txt`, JSON Schema, `validate`, `dump-registry`, snippet test.
 - [x] M6 Hardening: safety tests, clean reload with open menus, `config.yml` / `messages.yml`.
 - [x] Colorizer API (1.5), holograms (1.6), particles (1.7), file updater (1.9).
-- [x] Command builder API `api.commands()` / `ClaudeCommand` (2.0).
+- [x] Command builder API `api.commands()` / `TrellisCommand` (2.0).
 
 ## Commands (`api.commands()`)
 - [ ] **P1** MockBukkit tests: dispatch to subcommands, alias match, permission inheritance, sender type,
       required/optional/greedy arguments, defaults, trailing flags (switch, value, alias, permission),
       tab completion, cooldown, unregister on plugin disable.
 - [ ] **P2** Per-plugin message overrides: let a command (or its owner plugin) supply its own `messages.yml`
-      keys for `command-*` messages instead of ClaudeLib's.
+      keys for `command-*` messages instead of Trellis's.
 - [ ] **P2** Native Brigadier registration (Paper `LifecycleEvents.COMMANDS`) as an option, so clients get
       argument highlighting and typed validation; keep the CommandMap path as the default.
 - [ ] **P2** More argument types: `duration` (`1h30m`), `location`/`coordinates`, `entityType`, `sound`,
@@ -34,7 +34,7 @@
 
 ## Plugin
 - [ ] **P3** Optional bStats metrics (off by default; spec §6) — must stay a shaded, relocated, opt-in dependency.
-- [ ] **P3** `/claudelib debug` for commands: show registered tree, permissions and owner.
+- [ ] **P3** `/trellis debug` for commands: show registered tree, permissions and owner.
 
 ## Docs
 - [ ] **P2** Keep `docs/AGENT_GUIDE.md` ≤ 300 lines as features grow: move long recipes to `RECIPES.md`

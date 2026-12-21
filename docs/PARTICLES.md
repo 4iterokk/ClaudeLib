@@ -1,7 +1,7 @@
 # Particles
 
-ClaudeLib particles: immutable effects, precomputed shapes and tick-based animations (ban, kick,
-freeze, ...) with two backends. Obtain the service with `ClaudeLib.api().particles()`.
+Trellis particles: immutable effects, precomputed shapes and tick-based animations (ban, kick,
+freeze, ...) with two backends. Obtain the service with `Trellis.api().particles()`.
 Java API plus the `[particle]` / `[particle_animation]` actions (see [ACTIONS.md](ACTIONS.md)).
 
 ## Backends
@@ -28,7 +28,7 @@ falls back to `BUKKIT`; check `particles().isAvailable(ParticleBackend.PACKET)`.
 
 <!-- snippet:particle-basic -->
 ```java
-ParticleService particles = ClaudeLib.api().particles();
+ParticleService particles = Trellis.api().particles();
 Location feet = player.getLocation();
 
 // One-shot effects for players within 32 blocks (packets via packetevents when installed).
@@ -76,7 +76,7 @@ ParticleAnimation shock = ParticleAnimation.builder()
                 .sound(Sound.sound(Key.key("entity.lightning_bolt.thunder"), Sound.Source.MASTER, 0.6f, 1.5f)))
         .backend(ParticleBackend.AUTO)                       // PACKET if packetevents is installed
         .build();
-particles.register(this, "shock", shock);                    // YAML: "[particle_animation] claudeexample:shock"
+particles.register(this, "shock", shock);                    // YAML: "[particle_animation] trellisexample:shock"
 ParticleTask task = particles.play(this, shock, ParticleTarget.follow(player));
 task.whenDone(t -> player.sendMessage("Shock done, cancelled: " + t.isCancelled()));
 ```
@@ -105,7 +105,7 @@ your own immutable data inside them; never read or change the world, entities or
 <!-- snippet:particle-ban -->
 ```java
 target.setWalkSpeed(0f);                                     // keep them in the cage
-ClaudeLib.api().particles()
+Trellis.api().particles()
         .play(this, ParticlePresets.ban(), target.getLocation())   // 80 ticks, stays in place
         .whenDone(t -> {                                     // main thread
             target.setWalkSpeed(0.2f);
@@ -117,21 +117,21 @@ ClaudeLib.api().particles()
 
 | Preset | Named key | Length | What |
 |---|---|---|---|
-| `ParticlePresets.ban()` / `ban(color)` | `claudelib:ban` | 80 ticks | dark spirals close in under a spinning red X, lightning strikes, shockwave, iron cage drops |
-| `kick()` | `claudelib:kick` | 30 ticks | knockback puff, expanding orange rings, angry clouds |
-| `freeze()` | `claudelib:freeze` | 50 ticks | icy spiral, ice cube forms and shatters |
-| `celebrate()` | `claudelib:celebrate` | 40 ticks | rainbow double helix, fireworks, totem sparkles |
-| `teleport()` | `claudelib:teleport` | 30 ticks | purple rings swirl inwards, burst of light |
-| `aura(color)` | `claudelib:aura` (aqua) | loops | rotating ring at the feet and two orbiting sparks |
+| `ParticlePresets.ban()` / `ban(color)` | `trellis:ban` | 80 ticks | dark spirals close in under a spinning red X, lightning strikes, shockwave, iron cage drops |
+| `kick()` | `trellis:kick` | 30 ticks | knockback puff, expanding orange rings, angry clouds |
+| `freeze()` | `trellis:freeze` | 50 ticks | icy spiral, ice cube forms and shatters |
+| `celebrate()` | `trellis:celebrate` | 40 ticks | rainbow double helix, fireworks, totem sparkles |
+| `teleport()` | `trellis:teleport` | 30 ticks | purple rings swirl inwards, burst of light |
+| `aura(color)` | `trellis:aura` (aqua) | loops | rotating ring at the feet and two orbiting sparks |
 
 Customise a preset with `toBuilder()`: `ParticlePresets.ban().toBuilder().viewDistance(64).backend(ParticleBackend.BUKKIT).build()`.
 
 From YAML menus or `ActionScript`s:
 ```yaml
 click_commands:
-  - "[particle_animation] claudelib:celebrate -follow"
+  - "[particle_animation] trellis:celebrate -follow"
   - "[particle] totem_of_undying -c:30 -s:0.5 -speed:0.3"
 ```
 
-`/claudelib dump-registry` lists named animations (`particle_animations`) and backend availability
+`/trellis dump-registry` lists named animations (`particle_animations`) and backend availability
 (`particle_backends`).

@@ -1,18 +1,18 @@
-# ClaudeLib — Agent Guide
+# Trellis — Agent Guide
 
 > Paste this file into another project's `AGENTS.md` / `CLAUDE.md` (or link it) so coding agents can build menus
-> with ClaudeLib without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
+> with Trellis without reading its source. Full references: [SYNTAX.md](SYNTAX.md),
 > [ACTIONS.md](ACTIONS.md), [REQUIREMENTS.md](REQUIREMENTS.md), [RECIPES.md](RECIPES.md), [HOLOGRAMS.md](HOLOGRAMS.md), [PARTICLES.md](PARTICLES.md), [FILES.md](FILES.md), [COMMANDS.md](COMMANDS.md).
 
 ## What it is
-ClaudeLib is a **Paper 1.21.4+** library plugin that gives every plugin one standard menu (GUI)
+Trellis is a **Paper 1.21.4+** library plugin that gives every plugin one standard menu (GUI)
 format. A menu comes from **YAML** (DeluxeMenus-style) **or** a fluent **Java builder**; both produce
-the same immutable `MenuDefinition`. ClaudeLib handles rendering, placeholders, click actions,
+the same immutable `MenuDefinition`. Trellis handles rendering, placeholders, click actions,
 requirements, pagination, live updates, `[back]` history, open commands and **anti-dupe safety**
 (every click in a menu is cancelled, menu items carry a PDC marker and are purged if they leak).
 
 ## Add the dependency
-The API is served by [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) from git tags (`v2.0`, …).
+The API is served by [JitPack](https://jitpack.io/#4iterokk/Trellis) from git tags (`v3.0`, …).
 ```kotlin
 // build.gradle.kts
 repositories {
@@ -21,15 +21,15 @@ repositories {
 }
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
-    compileOnly("com.github.4iterokk:ClaudeLib:v2.0")
+    compileOnly("com.github.4iterokk:Trellis:v3.0")
 }
 ```
-In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
+In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [Trellis]`. Put `Trellis.jar` (from `trellis-core`) in `plugins/`. Never shade `trellis-api`.
 
 ## Mental model
 | Thing | Where | Notes |
 |---|---|---|
-| `ClaudeLib.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()`, `particles()`, `files()`, `commands()` |
+| `Trellis.api()` | entry point | `menus()`, `actions()`, `requirements()`, `placeholders()`, `items()`, `colors()`, `holograms()`, `particles()`, `files()`, `commands()` |
 | `MenuId` | `plugin:id` | `MenuId.of(this, "kits")` → `yourplugin:kits` (plugin name lower-cased) |
 | `MenuDefinition` | immutable | from YAML or `Menu.builder(...)` |
 | `MenuSession` | per open menu | page, state vars, `refresh()`, `close()`, history |
@@ -37,23 +37,23 @@ In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put
 | Action line | `"[type] args -flag:v"` | `"<delay=20> <chance=50> [sound] ui.button.click -p:2"` |
 | Requirement block | YAML map | `requirements:` + optional `minimum_requirements`, `deny_commands` |
 
-Your extensions are namespaced by your plugin name: action `heal` from `ClaudeExample` is used as
-`[claudeexample:heal]`, placeholder `coins` as `{claudeexample:coins}`, requirement `has coins` as
-`type: claudeexample:has coins`, item source `warps` as `source: claudeexample:warps`. Everything you register is removed automatically when your plugin disables.
+Your extensions are namespaced by your plugin name: action `heal` from `TrellisExample` is used as
+`[trellisexample:heal]`, placeholder `coins` as `{trellisexample:coins}`, requirement `has coins` as
+`type: trellisexample:has coins`, item source `warps` as `source: trellisexample:warps`. Everything you register is removed automatically when your plugin disables.
 
 ## Recipe 1 — load YAML menus
 <!-- snippet:load-yaml -->
 ```java
 saveResource("menus/main.yml", false);
 saveResource("menus/warps.yml", false);
-MenuService menus = ClaudeLib.api().menus();
+MenuService menus = Trellis.api().menus();
 LoadResult result = menus.loadDirectory(this, getDataFolder().toPath().resolve("menus"));
 result.errors().forEach(e -> getLogger().warning(e.toString())); // file:line path: message
 ```
 
 ```yaml
 # src/main/resources/menus/main.yml  (id = file name: main)
-# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/ClaudeLib/master/schema/menu.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/4iterokk/Trellis/master/schema/menu.schema.json
 menu_title: "<gold>Main menu"
 rows: 3
 open_command: [mainmenu]
@@ -77,7 +77,7 @@ public static final class Keys {
 ```
 <!-- snippet:open-with-context -->
 ```java
-ClaudeLib.api().menus().open(player, MenuId.of(this, "confirm"),
+Trellis.api().menus().open(player, MenuId.of(this, "confirm"),
         MenuContext.builder()
                 .put(Keys.CALLBACK, action)        // ContextKey<Runnable>
                 .put(Keys.REASON, reason)          // shown via {ctx:reason}
@@ -105,7 +105,7 @@ MenuDefinition confirm = Menu.builder(this, "confirm")
                 .item(ItemTemplate.of(Material.RED_WOOL).name("<red>No"))
                 .actions("[back]"))                // string actions work in Java too
         .build();
-ClaudeLib.api().menus().register(confirm);
+Trellis.api().menus().register(confirm);
 ```
 
 Builder methods mirror YAML keys in camelCase; the only alias is `display_name` ↔ `.name(...)`.
@@ -114,22 +114,22 @@ Builder methods mirror YAML keys in camelCase; the only alias is `display_name` 
 ## Recipe 4 — custom action, requirement, placeholder
 <!-- snippet:extend -->
 ```java
-ClaudeLibApi api = ClaudeLib.api();
+TrellisApi api = Trellis.api();
 
-// YAML: "[claudeexample:heal] 10"
+// YAML: "[trellisexample:heal] 10"
 api.actions().register(this, "heal", ctx -> {
     double max = ctx.player().getAttribute(Attribute.MAX_HEALTH).getValue();
     double amount = ctx.argument().isBlank() ? max : Double.parseDouble(ctx.argument());
     ctx.player().setHealth(Math.min(max, ctx.player().getHealth() + amount));
-}, "[claudeexample:heal] [amount]");
+}, "[trellisexample:heal] [amount]");
 
-// YAML: { type: claudeexample:has coins, amount: 50 }
+// YAML: { type: trellisexample:has coins, amount: 50 }
 api.requirements().register(this, "has coins", RequirementFactory.of(cfg -> {
     int amount = cfg.requireInt("amount");
     return ctx -> coins.getOrDefault(ctx.player().getUniqueId(), 0) >= amount;
 }), "amount: <int>");
 
-// YAML: "{claudeexample:coins}"
+// YAML: "{trellisexample:coins}"
 api.placeholders().register(this, "coins",
         (ctx, key) -> String.valueOf(coins.getOrDefault(ctx.player().getUniqueId(), 0)));
 ```
@@ -144,13 +144,13 @@ For flags (`-amount:5 -silent`) register an `ActionType` (see `docs/ACTIONS.md`)
 ```java
 coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
 // one-off lines:
-ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
+Trellis.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
 ```
 
 ## Recipe 5 — paginated list
 <!-- snippet:item-source -->
 ```java
-// YAML: pagination: { slots: "10-16,19-25,28-34", source: claudeexample:warps }
+// YAML: pagination: { slots: "10-16,19-25,28-34", source: trellisexample:warps }
 api.items().registerSource(this, "warps", ctx -> warps.values().stream()
         .sorted((a, b) -> a.name().compareTo(b.name()))
         .map(warp -> PageEntry.of(warp.icon())
@@ -169,7 +169,7 @@ menu_title: "<dark_aqua>Warps <gray>({page}/{max_page})"
 size: 54
 pagination:
   slots: "10-16,19-25,28-34"
-  source: claudeexample:warps
+  source: trellisexample:warps
 items:
   entry:
     material: source          # template applied to every entry (name/lore/actions)
@@ -181,7 +181,7 @@ items:
 All formats mix freely (a legacy colour ends earlier `&l`/`&o`, not MiniMessage tags). Also `colorizeItem`/`colorizeLore` (no italics), `toMiniMessage`, `strip`; never colorize raw player input.
 <!-- snippet:colors -->
 ```java
-Colorizer colors = ClaudeLib.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
+Colorizer colors = Trellis.api().colors();   // MiniMessage, &a, &#0098FF, §x§0§0§9§8§F§F, <#0098FF>
 player.sendMessage(colors.colorize("&#0098FFYou have <bold>" + coins.get(player.getUniqueId()) + "</bold> &6coins"));
 player.sendMessage(colors.colorize(player, "&7Balance: &a%vault_eco_balance%"));   // + PlaceholderAPI
 String scoreboardTitle = colors.legacy("&x&0&0&9&8&F&FCoins");   // "§x§0§0§9§8§f§fCoins"
@@ -200,12 +200,12 @@ Animations: `ParticleAnimation.builder().stage(0, 20, f -> f.draw(e, shape, 0, 1
 Backend `AUTO` = `PACKET` (packetevents; frames rendered **async**, so never touch the world inside a renderer) else `BUKKIT` (main thread). See [PARTICLES.md](PARTICLES.md).
 
 ## Recipe 10 — auto-update config files
-Replace `saveDefaultConfig()` / `saveResource(...)` with `ClaudeLib.api().files().update(this, "config.yml")`, then `reloadConfig()`: creates the file, or adds keys (with comments) that exist in the jar copy but not on disk; user values are never changed, the file is only rewritten when something is missing (old copy → `config.yml.bak`).
+Replace `saveDefaultConfig()` / `saveResource(...)` with `Trellis.api().files().update(this, "config.yml")`, then `reloadConfig()`: creates the file, or adds keys (with comments) that exist in the jar copy but not on disk; user values are never changed, the file is only rewritten when something is missing (old copy → `config.yml.bak`).
 `UpdateOptions.builder().ignore("items").removeObsolete(true).versionKey("config-version").build()` — `ignore` user-managed sections (menu `items`, custom message lists). Call before loading the file, in `onEnable` and your reload command. See [FILES.md](FILES.md).
 
 ## Recipe 11 — commands (one style for all plugins)
-`ClaudeCommand.builder(this, "duel").aliases("d").permission("duels.use").subcommand(ClaudeCommand.sub("challenge").playerOnly().argument(TARGET).argument(ROUNDS).executes(ctx -> challenge(ctx.player(), ctx.get(TARGET), ctx.get(ROUNDS)))).register()`
-with `static final Argument<Player> TARGET = Argument.player("target")`, `Argument.integer("rounds", 1, 10).optional(3)`. No `plugin.yml` `commands:` entry. Help, usage, permission/sender checks, parse errors, cooldowns and tab completion are generated (`command-*` in ClaudeLib's `messages.yml`). Trailing flags: `.flag(Flag.of("silent").aliases("s"))` → `/ban Steve griefing -s`, `ctx.has(SILENT)`; value flags `Flag.value("days", ArgumentTypes.integer())` → `-days:7`. Abort with `ctx.fail("<red>...")`. See [COMMANDS.md](COMMANDS.md).
+`TrellisCommand.builder(this, "duel").aliases("d").permission("duels.use").subcommand(TrellisCommand.sub("challenge").playerOnly().argument(TARGET).argument(ROUNDS).executes(ctx -> challenge(ctx.player(), ctx.get(TARGET), ctx.get(ROUNDS)))).register()`
+with `static final Argument<Player> TARGET = Argument.player("target")`, `Argument.integer("rounds", 1, 10).optional(3)`. No `plugin.yml` `commands:` entry. Help, usage, permission/sender checks, parse errors, cooldowns and tab completion are generated (`command-*` in Trellis's `messages.yml`). Trailing flags: `.flag(Flag.of("silent").aliases("s"))` → `/ban Steve griefing -s`, `ctx.has(SILENT)`; value flags `Flag.value("days", ArgumentTypes.integer())` → `-days:7`. Abort with `ctx.fail("<red>...")`. See [COMMANDS.md](COMMANDS.md).
 
 ## Menu keys
 
@@ -252,7 +252,7 @@ with `static final Argument<Player> TARGET = Argument.player("target")`, `Argume
 `[bossbar] text -c:red -o:10 -p:0.5 -d:10s -countdown -id:x` · `[bossbar_hide] [id]` ·
 `[effect] speed -d:30s -a:1` · `[remove_effect] type|all` · `[open] menu args...` · `[back]` · `[close]` ·
 `[refresh]` · `[page] next|prev|first|last|N` · `[connect] server` · `[give_money] n` / `[take_money] n` ·
-`[set_state] key=value` · `[particle] flame -c:10 -s:0.3 -self` · `[particle_animation] claudelib:ban -follow` · `[yourplugin:key] args`. Display actions take `-all`, `-world`, `-perm:<node>`.
+`[set_state] key=value` · `[particle] flame -c:10 -s:0.3 -self` · `[particle_animation] trellis:ban -follow` · `[yourplugin:key] args`. Display actions take `-all`, `-world`, `-perm:<node>`.
 Flags: `-name:value`, `-switch`, `-t:"two words"`, `\-x` literal; durations `40`, `2s`, `500ms`, `1m`.
 Modifiers: `<delay=20>`/`<delay=2s>`, `<chance=0-100>`. Full table: `docs/ACTIONS.md`.
 
@@ -275,7 +275,7 @@ formatted text (kit names from config) register `PlaceholderProvider.trusted((ct
 its values keep their colours (MiniMessage or legacy `&`).
 
 ## Common mistakes
-1. **Missing `depend: [ClaudeLib]`** → `ClaudeLib.api()` throws `IllegalStateException`.
+1. **Missing `depend: [Trellis]`** → `Trellis.api()` throws `IllegalStateException`.
 2. **Bare ids for other plugins' menus** — `[open] kits` tries *your* namespace, then a unique `kits` in any plugin; if several plugins have it, use `[open] otherplugin:kits`.
 3. **Requirement entries not under `requirements:`** — a block is `{ requirements: { name: { type: ... } } }`.
 4. **Priority backwards** — *lower* number wins. Fillers should have a *high* number (e.g. 100).
@@ -284,14 +284,14 @@ its values keep their colours (MiniMessage or legacy `&`).
 7. **Modifying `session.inventory()` directly** — it is re-rendered; use state + `refresh()`.
 8. **Registering actions after loading menus** — built-in typos (`[mesage]`) are errors. Register extensions *before* `loadDirectory`.
 9. **Blocking I/O in an `ItemSource` or placeholder** — they run on the main thread every render.
-10. **`[op]`** is disabled unless `allow-op-action: true` in `plugins/ClaudeLib/config.yml`.
+10. **`[op]`** is disabled unless `allow-op-action: true` in `plugins/Trellis/config.yml`.
 11. **Text that looks like a flag** — `[message] -all done` treats `-all` as a flag; write `\-all`.
-12. **Raw `CommandExecutor`s / `plugin.yml` commands** — use `ClaudeCommand` so every plugin handles commands the same way.
+12. **Raw `CommandExecutor`s / `plugin.yml` commands** — use `TrellisCommand` so every plugin handles commands the same way.
 
 ## Verify your work
-- `/claudelib validate yourplugin:menu` or `/claudelib validate YourPlugin/menus/x.yml` — every
+- `/trellis validate yourplugin:menu` or `/trellis validate YourPlugin/menus/x.yml` — every
   error/warning with `file:line path: message (hint)`.
-- `/claudelib dump-registry` → `plugins/ClaudeLib/registry.json`: all actions, requirement types,
+- `/trellis dump-registry` → `plugins/Trellis/registry.json`: all actions, requirement types,
   placeholders, item sources, menus, commands and YAML keys currently registered.
-- `/claudelib open yourplugin:menu [player] [args...]`, `/claudelib debug <player>`, `/claudelib reload [plugin]`;
+- `/trellis open yourplugin:menu [player] [args...]`, `/trellis debug <player>`, `/trellis reload [plugin]`;
   offline: validate YAML against `schema/menu.schema.json` (add the `yaml-language-server` comment).

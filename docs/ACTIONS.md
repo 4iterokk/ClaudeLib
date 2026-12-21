@@ -1,4 +1,4 @@
-# ClaudeLib actions
+# Trellis actions
 
 An action line is `"<modifiers> [type] text -flag:value -switch"`. Lines appear in `open_commands`,
 `close_commands`, `*_click_commands`, requirement `success_commands` / `deny_commands`, in Java
@@ -73,9 +73,9 @@ online player) or `-world` (players in the same world), optionally filtered with
 | `[take_money]` | amount | Vault withdraw. Pair with a `has money` requirement. |
 | `[set_state]` | `key=value` | Session variable, read with `{state:key}`. Empty value removes it. Follow with `[refresh]` to show changes. |
 | `[particle]` | `type` · `-count`/`-c` `-spread`/`-s` `-speed` `-y` `-color` `-to` `-size` `-material`/`-m` `-force` `-self` | Particles 1 block above the player's feet (`-y` changes it), seen by players within 32 blocks or only the player with `-self`: `[particle] flame -c:20 -s:0.4 -speed:0.02`, `[particle] dust -color:#FF0000 -size:1.5 -c:10 -s:0.3`, `[particle] block -m:diamond_block -c:30 -s:0.5`. `minecraft:` optional. Uses the packet backend when packetevents is installed. See [PARTICLES.md](PARTICLES.md). |
-| `[particle_animation]` | `plugin:id` · `-follow` `-self` | Plays a named animation (`ParticleService.register`) at the player's position, or moving with them (`-follow`). Built-ins: `claudelib:ban`, `kick`, `freeze`, `celebrate`, `teleport`, `aura` (bare ids work when unique). |
+| `[particle_animation]` | `plugin:id` · `-follow` `-self` | Plays a named animation (`ParticleService.register`) at the player's position, or moving with them (`-follow`). Built-ins: `trellis:ban`, `kick`, `freeze`, `celebrate`, `teleport`, `aura` (bare ids work when unique). |
 
-Boss bars and repeating action bars are removed when the player quits or ClaudeLib disables.
+Boss bars and repeating action bars are removed when the player quits or Trellis disables.
 
 ## Custom actions
 
@@ -83,17 +83,17 @@ Plugins register actions under their namespace. A simple handler gets the raw te
 
 ```yaml
 click_commands:
-  - "[claudeexample:heal] 10"     # handler gets ctx.argument() == "10"
+  - "[trellisexample:heal] 10"     # handler gets ctx.argument() == "10"
 ```
 
 See the Java snippet in [AGENT_GUIDE.md](AGENT_GUIDE.md#recipe-4--custom-action-requirement-placeholder).
 
 For flags, register an `ActionType`. Declared flags are validated at load time, listed by
-`/claudelib dump-registry`, and read through `ctx.args()` (aliases already mapped to the name):
+`/trellis dump-registry`, and read through `ctx.args()` (aliases already mapped to the name):
 
 <!-- snippet:action-type -->
 ```java
-// YAML: "[claudeexample:give_coins] 25 -silent"  or  "[claudeexample:give_coins] -amount:{arg:n} -s"
+// YAML: "[trellisexample:give_coins] 25 -silent"  or  "[trellisexample:give_coins] -amount:{arg:n} -s"
 api.actions().register(this, ActionType.builder("give_coins")
         .description("Gives the player coins")
         .flag(ActionFlag.integer("amount", "Coins to give (default 10)", "a"))
@@ -139,7 +139,7 @@ coinReward.errors().forEach(e -> getLogger().warning(e.toString()));
 ```java
 coinReward.run(player, MenuContext.builder().arg("amount", "25").build());   // {arg:amount}
 // one-off lines:
-ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
+Trellis.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
 ```
 
 - `compile` never throws: bad lines are `ConfigError`s with path `actions[i]` and are skipped.
@@ -149,4 +149,4 @@ ClaudeLib.api().actions().run(this, player, "[actionbar] <green>Saved! -d:3s");
   your plugin's menus, and menu-only actions (`[page]`, `[refresh]`, `[back]`, `[set_state]`) do nothing.
 - An `ActionScript` is a `ClickAction`, so it can be passed to menu builders as well.
 
-`/claudelib dump-registry` lists every registered action with its owner, usage, description and flags.
+`/trellis dump-registry` lists every registered action with its owner, usage, description and flags.

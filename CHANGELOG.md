@@ -1,7 +1,17 @@
 # Changelog
 
-All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
+All notable changes to Trellis (formerly ClaudeLib). The public API (`trellis-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
+
+## 3.0
+
+### Changed (breaking)
+- **Renamed ClaudeLib to Trellis.** Plugin name `Trellis` (consumers: `depend: [Trellis]`), data folder
+  `plugins/Trellis/` (move files from `plugins/ClaudeLib/`), base package `dev.trellis`, modules `trellis-api`,
+  `trellis-core`, `trellis-example`, JitPack coordinate `com.github.4iterokk:Trellis:v3.0`.
+- Types: `ClaudeLib` → `Trellis`, `ClaudeLibApi` → `TrellisApi`, `ClaudeCommand` → `TrellisCommand`.
+- Admin command `/claudelib` → `/trellis`; permissions `claudelib.*` → `trellis.*`; menu item PDC marker
+  `claudelib:menu_item` → `trellis:menu_item`.
 
 ## 2.0
 
