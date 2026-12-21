@@ -172,6 +172,19 @@ public record HologramDefinition(Plugin owner, String id, HologramType type, Loc
             return this;
         }
 
+        /**
+         * Automatic placeholder refreshes only reach players within this many blocks; 0 = no limit (default).
+         *
+         * <pre>{@code Hologram.builder(this, "top").updateInterval(20).updateRange(16) }</pre>
+         *
+         * @param blocks update range in blocks
+         * @return this
+         */
+        public Builder updateRange(int blocks) {
+            settings.updateRange(blocks);
+            return this;
+        }
+
         /** @param v visible to everyone unless hidden (default true) @return this */
         public Builder visibleByDefault(boolean v) {
             settings.visibleByDefault(v);

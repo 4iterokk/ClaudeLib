@@ -66,8 +66,28 @@ public abstract class BaseHologram implements Hologram {
     /** Called every tick by the service. */
     protected void tick(int now) {
         if (settings.updateInterval() > 0 && now % settings.updateInterval() == 0) {
+            autoRefresh();
+        }
+    }
+
+    /**
+     * Timed refresh from {@code updateInterval}. Shared-entity backends refresh for everyone, but only while a
+     * player is within {@code updateRange}; {@code PACKET} overrides this to refresh only viewers in range.
+     */
+    protected void autoRefresh() {
+        if (settings.updateRange() == 0 || location.getWorld().getPlayers().stream().anyMatch(this::inUpdateRange)) {
             refresh();
         }
+    }
+
+    /** Whether timed refreshes reach {@code player} ({@code updateRange} 0 = always). */
+    protected boolean inUpdateRange(Player player) {
+        int range = settings.updateRange();
+        if (range == 0) {
+            return true;
+        }
+        Location at = player.getLocation();
+        return at.getWorld() == location.getWorld() && at.distanceSquared(location) <= (double) range * range;
     }
 
     /** A player joined the server. */
@@ -87,7 +107,9 @@ public abstract class BaseHologram implements Hologram {
 
     /** Vertical space line {@code i} takes. */
     protected double height(int i) {
-        double h = lines.get(i) instanceof HologramLine.Item ? settings.itemLineHeight() : settings.lineSpacing();
+        HologramLine line = lines.get(i);
+        double h = line.height() > 0 ? line.height()
+                : line instanceof HologramLine.Item ? settings.itemLineHeight() : settings.lineSpacing();
         return h * scale();
     }
 
@@ -179,7 +201,9 @@ public abstract class BaseHologram implements Hologram {
         }
         boolean sameStructure = copy.size() == lines.size();
         for (int i = 0; sameStructure && i < copy.size(); i++) {
-            sameStructure = copy.get(i).getClass() == lines.get(i).getClass();
+            // A different height moves the lines below it, so it needs a respawn like a different kind.
+            sameStructure = copy.get(i).getClass() == lines.get(i).getClass()
+                    && copy.get(i).height() == lines.get(i).height();
         }
         List<HologramLine> old = lines;
         lines = new ArrayList<>(copy);

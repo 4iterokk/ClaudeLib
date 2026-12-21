@@ -12,7 +12,7 @@ requirements, pagination, live updates, `[back]` history, open commands and **an
 (every click in a menu is cancelled, menu items carry a PDC marker and are purged if they leak).
 
 ## Add the dependency
-The API is served by [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) from git tags (`v2.0`, …).
+The API is served by [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) from git tags (`v2.1`, …).
 ```kotlin
 // build.gradle.kts
 repositories {
@@ -21,7 +21,7 @@ repositories {
 }
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
-    compileOnly("com.github.4iterokk:ClaudeLib:v2.0")
+    compileOnly("com.github.4iterokk:ClaudeLib:v2.1")
 }
 ```
 In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.

@@ -3,6 +3,21 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 2.1
+
+### Added
+- Hologram **update range**: `HologramDefinition.Builder.updateRange(blocks)` / `HologramSettings.updateRange`.
+  Timed refreshes (`updateInterval`) only reach players within that many blocks; 0 = no limit (default).
+  `PACKET` filters per viewer; `ARMOR_STAND` and `DISPLAY` skip the refresh while nobody is in range.
+- Per-line **height**: `HologramLine.text(text, height)` / `HologramLine.item(item, height)` and
+  `HologramLine.height()`; `0` = `lineSpacing` / `itemLineHeight` from the settings. Changing only a line's
+  height via `setLines` respawns the hologram so the lines below move.
+
+### Compatibility
+- `HologramSettings` gained the `updateRange` component; the 2.0 canonical constructor is kept as an extra
+  constructor (`updateRange = 0`), so plugins compiled against 2.0 keep working.
+- `HologramLine.Text` / `HologramLine.Item` gained the `height` component; the one-argument constructors stay.
+
 ## 2.0
 
 ### Added

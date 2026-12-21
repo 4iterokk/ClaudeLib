@@ -19,6 +19,7 @@ import org.bukkit.entity.TextDisplay;
  * @param itemLineHeight   vertical space an item line takes in blocks (default 0.55)
  * @param viewDistance     blocks; players farther away do not see the hologram (default 48)
  * @param updateInterval   ticks between automatic text refreshes (placeholders); 0 = static (default 0)
+ * @param updateRange      blocks; automatic refreshes only reach players this close, 0 = no limit (default 0)
  * @param visibleByDefault whether every player sees it unless {@link Hologram#hide hidden} (default true)
  * @param textFormat       text format of lines (default {@link TextFormat#AUTO})
  * @param billboard        display: rotation towards the viewer (default {@link Display.Billboard#CENTER})
@@ -30,9 +31,9 @@ import org.bukkit.entity.TextDisplay;
  * @param clickWidth       width in blocks of the click box of each line (default 1.5)
  */
 public record HologramSettings(double lineSpacing, double itemLineHeight, int viewDistance, int updateInterval,
-                               boolean visibleByDefault, TextFormat textFormat, Display.Billboard billboard,
-                               Color background, boolean shadow, boolean seeThrough, float scale,
-                               TextDisplay.TextAlignment alignment, float clickWidth) {
+                               int updateRange, boolean visibleByDefault, TextFormat textFormat,
+                               Display.Billboard billboard, Color background, boolean shadow, boolean seeThrough,
+                               float scale, TextDisplay.TextAlignment alignment, float clickWidth) {
 
     public HologramSettings {
         Objects.requireNonNull(textFormat, "textFormat");
@@ -41,9 +42,37 @@ public record HologramSettings(double lineSpacing, double itemLineHeight, int vi
         if (lineSpacing <= 0 || itemLineHeight <= 0 || scale <= 0 || clickWidth <= 0) {
             throw new IllegalArgumentException("lineSpacing, itemLineHeight, scale and clickWidth must be > 0");
         }
-        if (viewDistance < 1 || updateInterval < 0) {
-            throw new IllegalArgumentException("viewDistance must be >= 1 and updateInterval >= 0");
+        if (viewDistance < 1 || updateInterval < 0 || updateRange < 0) {
+            throw new IllegalArgumentException("viewDistance must be >= 1, updateInterval and updateRange >= 0");
         }
+    }
+
+    /**
+     * Settings without an update range ({@code updateRange = 0}); kept so code compiled against 2.0 still links.
+     * Prefer {@link #builder()}.
+     *
+     * <pre>{@code HologramSettings s = HologramSettings.builder().updateInterval(20).build(); }</pre>
+     *
+     * @param lineSpacing      see the record components
+     * @param itemLineHeight   see the record components
+     * @param viewDistance     see the record components
+     * @param updateInterval   see the record components
+     * @param visibleByDefault see the record components
+     * @param textFormat       see the record components
+     * @param billboard        see the record components
+     * @param background       see the record components
+     * @param shadow           see the record components
+     * @param seeThrough       see the record components
+     * @param scale            see the record components
+     * @param alignment        see the record components
+     * @param clickWidth       see the record components
+     */
+    public HologramSettings(double lineSpacing, double itemLineHeight, int viewDistance, int updateInterval,
+                            boolean visibleByDefault, TextFormat textFormat, Display.Billboard billboard,
+                            Color background, boolean shadow, boolean seeThrough, float scale,
+                            TextDisplay.TextAlignment alignment, float clickWidth) {
+        this(lineSpacing, itemLineHeight, viewDistance, updateInterval, 0, visibleByDefault, textFormat, billboard,
+                background, shadow, seeThrough, scale, alignment, clickWidth);
     }
 
     /**
@@ -81,6 +110,7 @@ public record HologramSettings(double lineSpacing, double itemLineHeight, int vi
         b.itemLineHeight = itemLineHeight;
         b.viewDistance = viewDistance;
         b.updateInterval = updateInterval;
+        b.updateRange = updateRange;
         b.visibleByDefault = visibleByDefault;
         b.textFormat = textFormat;
         b.billboard = billboard;
@@ -103,6 +133,7 @@ public record HologramSettings(double lineSpacing, double itemLineHeight, int vi
         private double itemLineHeight = 0.55;
         private int viewDistance = 48;
         private int updateInterval;
+        private int updateRange;
         private boolean visibleByDefault = true;
         private TextFormat textFormat = TextFormat.AUTO;
         private Display.Billboard billboard = Display.Billboard.CENTER;
@@ -137,6 +168,18 @@ public record HologramSettings(double lineSpacing, double itemLineHeight, int vi
         /** @param v ticks between text refreshes, 0 = static @return this */
         public Builder updateInterval(int v) {
             this.updateInterval = v;
+            return this;
+        }
+
+        /**
+         * Automatic refreshes ({@link #updateInterval}) only reach players within this many blocks; 0 = no limit.
+         * {@code ARMOR_STAND} and {@code DISPLAY} skip the refresh while nobody is this close.
+         *
+         * @param v update range in blocks
+         * @return this
+         */
+        public Builder updateRange(int v) {
+            this.updateRange = v;
             return this;
         }
 
@@ -196,7 +239,8 @@ public record HologramSettings(double lineSpacing, double itemLineHeight, int vi
 
         /** @return the settings */
         public HologramSettings build() {
-            return new HologramSettings(lineSpacing, itemLineHeight, viewDistance, updateInterval, visibleByDefault,
+            return new HologramSettings(lineSpacing, itemLineHeight, viewDistance, updateInterval, updateRange,
+                    visibleByDefault,
                     textFormat, billboard, background, shadow, seeThrough, scale, alignment, clickWidth);
         }
     }

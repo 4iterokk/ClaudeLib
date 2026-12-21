@@ -356,7 +356,7 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://jitpack.io")
 }
-dependencies { compileOnly("com.github.4iterokk:ClaudeLib:v2.0") }
+dependencies { compileOnly("com.github.4iterokk:ClaudeLib:v2.1") }
 ```
 
 Start with the [agent guide](docs/AGENT_GUIDE.md): setup, copy-paste recipes for every area, all keys

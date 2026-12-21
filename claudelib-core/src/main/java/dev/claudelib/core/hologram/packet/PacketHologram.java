@@ -96,14 +96,31 @@ final class PacketHologram extends BaseHologram {
 
     @Override
     protected void updateLine(int index) {
+        updateLine(index, false);
+    }
+
+    /** Re-sends line {@code index}; with {@code timed}, only to viewers within {@code updateRange}. */
+    private void updateLine(int index, boolean timed) {
         if (index >= ids.size() || !bridge.ready()) {
             return;
         }
         int id = ids.get(index)[0];
         for (UUID uuid : viewers) {
             Player p = Bukkit.getPlayer(uuid);
-            if (p != null) {
+            if (p != null && (!timed || inUpdateRange(p))) {
                 bridge.send(p, new WrapperPlayServerEntityMetadata(id, List.of(content(index, p))));
+            }
+        }
+    }
+
+    @Override
+    protected void autoRefresh() {
+        if (!isSpawned()) {
+            return;
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i) instanceof HologramLine.Text t && dynamic(t.text())) {
+                updateLine(i, true);
             }
         }
     }

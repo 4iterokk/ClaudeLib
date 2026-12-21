@@ -56,7 +56,8 @@ if (holograms.isAvailable(HologramType.PACKET)) {
 }
 ```
 
-The location is the **top** line; lines go downwards (`lineSpacing`, `itemLineHeight`). Spawning an id
+The location is the **top** line; lines go downwards (`lineSpacing`, `itemLineHeight`, or a line's own height:
+`HologramLine.text("…", 0.5)`, `HologramLine.item(stack, 0.8)`; `0` = default). Spawning an id
 that already exists for your plugin replaces the old hologram. Holograms are removed automatically when
 your plugin disables — spawn them again in `onEnable`.
 
@@ -115,6 +116,7 @@ the hologram is rebuilt. `refresh()` re-resolves placeholders; `updateInterval(t
 | `settings(s -> s.itemLineHeight(d))` | 0.55 | all | space of an item line |
 | `viewDistance(n)` | 48 | all | `PACKET`: send range; `DISPLAY`: view range |
 | `updateInterval(t)` | 0 | all | ticks between placeholder refreshes, 0 = static |
+| `updateRange(n)` | 0 | all | blocks; timed refreshes only reach players this close (`PACKET`: per viewer; others: skipped while nobody is in range), 0 = no limit |
 | `visibleByDefault(b)` | true | all | `false` = only players you `show(player)` |
 | `textFormat(f)` | `AUTO` | all | `AUTO`, `MINIMESSAGE`, `LEGACY` |
 | `billboard(b)` | `CENTER` | display, packet | `FIXED`, `VERTICAL`, `HORIZONTAL`, `CENTER` |
