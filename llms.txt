@@ -17,6 +17,7 @@
 - [Holograms](docs/HOLOGRAMS.md): `ClaudeLib.api().holograms()` with ARMOR_STAND, DISPLAY and PACKET (packetevents) backends, clicks, per-viewer text.
 - [Particles](docs/PARTICLES.md): `ClaudeLib.api().particles()` effects, shapes, tick-based animations and presets (ban, kick, freeze, ...) with BUKKIT and async PACKET (packetevents) backends.
 - [Commands](docs/COMMANDS.md): `ClaudeCommand.builder(plugin, name)` — one command style for all plugins: subcommands, typed arguments, permissions, help/usage, tab completion, cooldowns.
+- [Item builders](docs/ITEMS.md): `ClaudeLib.api().itemBuilders()` builds real items (kits, rewards, plugin items) from code or a config section, with ClaudeLib colours.
 - [File updater](docs/FILES.md): `ClaudeLib.api().files().update(plugin, "config.yml")` adds keys missing from config/messages/menu YAML files on disk, keeping user values and comments.
 
 ## Machine-readable

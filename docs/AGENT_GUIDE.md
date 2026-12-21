@@ -12,7 +12,7 @@ requirements, pagination, live updates, `[back]` history, open commands and **an
 (every click in a menu is cancelled, menu items carry a PDC marker and are purged if they leak).
 
 ## Add the dependency
-The API is served by [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) from git tags (`v2.1`, …).
+The API is served by [JitPack](https://jitpack.io/#4iterokk/ClaudeLib) from git tags (`v2.2`, …).
 ```kotlin
 // build.gradle.kts
 repositories {
@@ -21,7 +21,7 @@ repositories {
 }
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
-    compileOnly("com.github.4iterokk:ClaudeLib:v2.1")
+    compileOnly("com.github.4iterokk:ClaudeLib:v2.2")
 }
 ```
 In `plugin.yml` (classic, not `paper-plugin.yml`) add `depend: [ClaudeLib]`. Put `ClaudeLib.jar` (from `claudelib-core`) in `plugins/`. Never shade `claudelib-api`.
@@ -206,6 +206,9 @@ Replace `saveDefaultConfig()` / `saveResource(...)` with `ClaudeLib.api().files(
 ## Recipe 11 — commands (one style for all plugins)
 `ClaudeCommand.builder(this, "duel").aliases("d").permission("duels.use").subcommand(ClaudeCommand.sub("challenge").playerOnly().argument(TARGET).argument(ROUNDS).executes(ctx -> challenge(ctx.player(), ctx.get(TARGET), ctx.get(ROUNDS)))).register()`
 with `static final Argument<Player> TARGET = Argument.player("target")`, `Argument.integer("rounds", 1, 10).optional(3)`. No `plugin.yml` `commands:` entry. Help, usage, permission/sender checks, parse errors, cooldowns and tab completion are generated (`command-*` in ClaudeLib's `messages.yml`). Trailing flags: `.flag(Flag.of("silent").aliases("s"))` → `/ban Steve griefing -s`, `ctx.has(SILENT)`; value flags `Flag.value("days", ArgumentTypes.integer())` → `-days:7`. Abort with `ctx.fail("<red>...")`. See [COMMANDS.md](COMMANDS.md).
+
+## Recipe 12 — real items (kits, rewards, plugin items)
+`ClaudeLib.api().itemBuilders().of(Material.DIAMOND).name("<aqua>Gem").lore("<gray>Shiny").glow(true).build()`, or `fromConfig(section, Material.STONE)` with keys `material`, `name`, `lore`, `glow`, `enchantments`, `flags`, `custom_model_data`, `item_model`, `color`, `skull_owner`. See [ITEMS.md](ITEMS.md).
 
 ## Menu keys
 

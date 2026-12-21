@@ -14,6 +14,7 @@ import dev.claudelib.core.hologram.HologramServiceImpl;
 import dev.claudelib.core.hook.VaultHook;
 import dev.claudelib.core.item.ItemRenderer;
 import dev.claudelib.core.item.ItemSourceRegistryImpl;
+import dev.claudelib.core.item.ItemBuildersImpl;
 import dev.claudelib.core.item.ProfileCache;
 import dev.claudelib.core.menu.AnimationEngine;
 import dev.claudelib.core.menu.ClickGuard;
@@ -46,6 +47,7 @@ public final class Core implements ClaudeLibApi {
     private final RequirementEvaluator evaluator;
     private final ItemSourceRegistryImpl sources = new ItemSourceRegistryImpl();
     private final ItemRenderer renderer;
+    private final ItemBuildersImpl itemBuilders;
     private final MenuParser parser;
     private final MenuServiceImpl menus;
     private final ClickGuard guard = new ClickGuard();
@@ -68,7 +70,9 @@ public final class Core implements ClaudeLibApi {
         this.displays = new Displays(plugin);
         this.requirements = new RequirementRegistryImpl(this);
         this.evaluator = new RequirementEvaluator(this);
-        this.renderer = new ItemRenderer(text, new ProfileCache(plugin));
+        ProfileCache profiles = new ProfileCache(plugin);
+        this.renderer = new ItemRenderer(text, profiles);
+        this.itemBuilders = new ItemBuildersImpl(colors, profiles);
         this.parser = new MenuParser(actions, requirements, sources);
         this.animations = new AnimationEngine(this);
         this.menus = new MenuServiceImpl(this);
@@ -202,6 +206,11 @@ public final class Core implements ClaudeLibApi {
     @Override
     public FileUpdaterImpl files() {
         return files;
+    }
+
+    @Override
+    public ItemBuildersImpl itemBuilders() {
+        return itemBuilders;
     }
 
     @Override

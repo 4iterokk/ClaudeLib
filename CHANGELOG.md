@@ -3,6 +3,17 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 2.2
+
+### Added
+- **Item builders** `ClaudeLib.api().itemBuilders()`: `of(Material)`, `of(ItemStack)`, `of(ItemTemplate)` and
+  `fromConfig(section, fallback)` return a fluent `ItemBuilder` (name, lore, glow, enchantments, flags, model,
+  colour, skull, PDC, meta editors, PlaceholderAPI viewer, `copy()`, `build()`). Restores the API of the
+  unreleased 1.10 build, so plugins compiled against it (e.g. DCTrap) link again. See `docs/ITEMS.md`.
+
+### Compatibility
+- `ClaudeLibApi` gained `itemBuilders()` (implemented by ClaudeLib; consumers do not implement this interface).
+
 ## 2.1
 
 ### Added

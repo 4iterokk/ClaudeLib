@@ -17,6 +17,7 @@ import dev.claudelib.api.file.UpdateOptions;
 import dev.claudelib.api.hologram.Hologram;
 import dev.claudelib.api.hologram.HologramService;
 import dev.claudelib.api.hologram.HologramType;
+import dev.claudelib.api.item.ItemBuilders;
 import dev.claudelib.api.item.ItemTemplate;
 import dev.claudelib.api.item.PageEntry;
 import dev.claudelib.api.menu.ClickKind;
@@ -51,12 +52,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -108,6 +111,26 @@ public final class ExamplePlugin extends JavaPlugin {
                 .removeObsolete(true)                 // drop keys no longer in the jar copy
                 .build());
         // @end
+    }
+
+    /** Real items built with ClaudeLib's item builders (see docs/ITEMS.md). */
+    public List<ItemStack> rewardItems() {
+        // @snippet:item-builder
+        ItemBuilders items = ClaudeLib.api().itemBuilders();
+
+        ItemStack trap = items.of(Material.NETHERITE_SCRAP)
+                .name("&#FF5555Trap")
+                .lore("<gray>Right-click to place", "<dark_gray>Radius: 3")
+                .glow(true)
+                .pdc(new NamespacedKey(this, "item"), PersistentDataType.STRING, "trap")
+                .build();
+        // @end
+        // @snippet:item-from-config
+        ItemStack wall = ClaudeLib.api().itemBuilders()
+                .fromConfig(getConfig().getConfigurationSection("items.wall"), Material.COBBLESTONE_WALL)
+                .build();
+        // @end
+        return List.of(trap, wall);
     }
 
     private void loadMenus() {

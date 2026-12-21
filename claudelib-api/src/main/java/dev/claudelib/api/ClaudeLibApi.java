@@ -4,6 +4,7 @@ import dev.claudelib.api.action.ActionRegistry;
 import dev.claudelib.api.command.CommandService;
 import dev.claudelib.api.file.FileUpdater;
 import dev.claudelib.api.hologram.HologramService;
+import dev.claudelib.api.item.ItemBuilders;
 import dev.claudelib.api.item.ItemSourceRegistry;
 import dev.claudelib.api.menu.MenuService;
 import dev.claudelib.api.particle.ParticleService;
@@ -81,6 +82,17 @@ public interface ClaudeLibApi {
      * @return the file updater
      */
     FileUpdater files();
+
+    /**
+     * Builders for real items (kits, rewards, plugin items) with ClaudeLib colours, from code or a config section.
+     *
+     * <pre>{@code
+     * ItemStack item = ClaudeLib.api().itemBuilders().of(Material.DIAMOND).name("<aqua>Gem").glow(true).build();
+     * }</pre>
+     *
+     * @return the item builder factory
+     */
+    ItemBuilders itemBuilders();
 
     /**
      * Fluent command builder registration: subcommands, typed arguments, permissions, tab completion,
