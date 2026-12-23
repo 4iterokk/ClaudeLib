@@ -5,19 +5,25 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.claudelib.api.action.ClickAction;
+import dev.claudelib.api.item.PageEntry;
 import dev.claudelib.api.menu.Menu;
 import dev.claudelib.api.menu.MenuContext;
 import dev.claudelib.api.menu.MenuId;
+import dev.claudelib.api.menu.TextFormat;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import me.clip.placeholderapi.PlaceholderAPI;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.title.Title;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import net.milkbowl.vault.economy.EconomyResponse.ResponseType;
+import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.event.inventory.ClickType;
@@ -311,5 +317,85 @@ class SecurityTest extends CoreTestBase {
         assertTrue(core.actions().runAll(ClickAction.lines(
                 "[take_money] 0", "[console] give a b"), ctx(server.addPlayer(), "")));
         assertEquals(List.of("give a b"), commands);
+    }
+
+    // ---- cooldowns -------------------------------------------------------------------------
+
+    @Test
+    void reconnectingDoesNotResetCooldowns() {
+        load("""
+                id: daily
+                menu_title: Daily
+                rows: 1
+                items:
+                  reward:
+                    material: STONE
+                    slot: 0
+                    click_requirement: { requirements: { cd: { type: cooldown, key: daily, ticks: 100 } } }
+                    click_commands: ["[console] give {player} diamond"]
+                """);
+        PlayerMock p = server.addPlayer("Farmer");
+        for (int i = 0; i < 3; i++) {
+            core.menus().open(p, MenuId.of(owner, "daily"));
+            click(p, 0, ClickType.LEFT);
+            p.disconnect();
+            ticks(5);
+            p.reconnect();
+        }
+        assertEquals(1, commands.size());
+        ticks(100);
+        core.menus().open(p, MenuId.of(owner, "daily"));
+        click(p, 0, ClickType.LEFT);
+        assertEquals(2, commands.size());
+    }
+
+    // ---- text formatting -------------------------------------------------------------------
+
+    private Component itemField(String template, String... fields) {
+        PageEntry entry = PageEntry.of(Material.STONE);
+        for (int i = 0; i < fields.length; i++) {
+            entry = entry.field("f" + i, fields[i]);
+        }
+        return core.text().parse(template, ctx(server.addPlayer(), "").withEntry(entry), TextFormat.AUTO);
+    }
+
+    private static boolean interactive(Component c) {
+        return c.clickEvent() != null || c.hoverEvent() != null || c.insertion() != null
+                || c.children().stream().anyMatch(SecurityTest::interactive);
+    }
+
+    private static String plain(Component c) {
+        return PlainTextComponentSerializer.plainText().serialize(c);
+    }
+
+    @Test
+    void itemFieldsKeepColoursButNotClickEvents() {
+        for (String attack : List.of("<click:run_command:/pay Me 1>x</click>", "<CLICK:run_command:'/pay'>x",
+                "<hover:show_text:hi>x", "<insert:x>x", "&c<click:run_command:/pay>x", "<newline>x", "<red><click:run_command:/a>")) {
+            Component c = itemField("{item:f0}", attack);
+            assertFalse(interactive(c), attack);
+        }
+        assertEquals("<click:run_command:/pay>x", plain(itemField("{item:f0}", "<click:run_command:/pay>x")));
+        assertEquals(MiniMessage.miniMessage().deserialize("<red>VIP</red> <#ff5555><bold>x</bold>"),
+                itemField("{item:f0}", "<red>VIP</red> <#ff5555><bold>x</bold>"));
+        assertEquals(NamedTextColor.RED, itemField("{item:f0}", "&cVIP").color());
+        assertEquals("<b> a\\b", plain(itemField("{item:f0}", "\\<b> a\\b")));
+        assertEquals("a\\b <x", ctx(server.addPlayer(), "").withEntry(PageEntry.of(Material.STONE).field("n", "a\\b <x"))
+                .resolve("{item:n}"));
+    }
+
+    @Test
+    void neighbouringValuesCannotFormATag() {
+        String[][] pairs = {{"<click:run_command:/pay Me 1", ">x"}, {"\\", "<click:run_command:/pay>x"}};
+        for (String[] pair : pairs) {
+            Component fields = itemField("{item:f0}{item:f1}", pair);
+            assertFalse(interactive(fields));
+            assertEquals(pair[0] + pair[1], plain(fields));
+            Ctx args = Ctx.of(core, server.addPlayer(), Menu.builder(owner, "t").title("t").rows(1).build(),
+                    MenuContext.builder().arg("a", pair[0]).arg("b", pair[1]).build(), null);
+            Component c = core.text().parse("{arg:a}{arg:b}", args, TextFormat.AUTO);
+            assertFalse(interactive(c));
+            assertEquals(pair[0] + pair[1], plain(c));
+        }
     }
 }

@@ -84,7 +84,8 @@ Hologram.builder(this, "clickable")
 `{arg:hologram}`, `{arg:line}` (index) and `{arg:click}` (`left`, `right`, `shift_left`, `shift_right`).
 Each line gets an invisible click box (`Interaction` entity, or a client-side one for `PACKET`) of
 `clickWidth` × line height; only holograms with a handler or actions get click boxes. The global
-`click-cooldown-ticks` from `config.yml` applies.
+`click-cooldown-ticks` from `config.yml` applies. `PACKET` clicks from beyond the player's interaction range (+3 blocks, like
+vanilla) are ignored.
 
 ## Update, move, remove
 

@@ -161,7 +161,7 @@ public final class HologramServiceImpl implements HologramService {
     /** Handles a click (main thread). */
     public void click(Player player, Target target, boolean left) {
         BaseHologram h = target.hologram();
-        if (!h.isSpawned() || !h.clickable() || !h.canSee(player)) {
+        if (!h.isSpawned() || !h.clickable() || !h.canSee(player) || !h.canClick(player, target.line())) {
             return;
         }
         int now = Bukkit.getCurrentTick();

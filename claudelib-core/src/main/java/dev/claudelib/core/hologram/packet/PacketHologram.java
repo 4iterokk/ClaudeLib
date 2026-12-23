@@ -143,6 +143,11 @@ final class PacketHologram extends BaseHologram {
         viewers.remove(player.getUniqueId());
     }
 
+    @Override
+    protected boolean canClick(Player player, int line) {
+        return viewers.contains(player.getUniqueId()) && super.canClick(player, line);
+    }
+
     // ---- viewers ---------------------------------------------------------------------------
 
     private void updateViewers() {

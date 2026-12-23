@@ -30,23 +30,28 @@ public final class BuiltinRequirements {
     private BuiltinRequirements() {
     }
 
-    /** Per-player cooldowns keyed by {@code key}; values are server tick of expiry. */
+    /** Per-player cooldowns keyed by {@code key}; values are server tick of expiry. They survive a rejoin. */
     public static final class Cooldowns {
-        private final Map<UUID, Map<String, Integer>> map = new ConcurrentHashMap<>();
+        private final Map<UUID, Map<String, Long>> map = new ConcurrentHashMap<>();
 
         public boolean tryUse(UUID player, String key, int ticks) {
             int now = Bukkit.getCurrentTick();
-            Map<String, Integer> m = map.computeIfAbsent(player, k -> new ConcurrentHashMap<>());
-            Integer until = m.get(key);
+            Map<String, Long> m = map.computeIfAbsent(player, k -> new ConcurrentHashMap<>());
+            Long until = m.get(key);
             if (until != null && until > now) {
                 return false;
             }
-            m.put(key, now + ticks);
+            m.put(key, (long) now + ticks);
             return true;
         }
 
-        public void clear(UUID player) {
-            map.remove(player);
+        /** Drops expired entries of all players; running ones stay, so reconnecting does not reset them. */
+        public void purgeExpired() {
+            int now = Bukkit.getCurrentTick();
+            map.values().removeIf(m -> {
+                m.values().removeIf(until -> until <= now);
+                return m.isEmpty();
+            });
         }
     }
 

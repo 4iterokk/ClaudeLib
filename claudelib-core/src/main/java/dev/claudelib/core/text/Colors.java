@@ -1,9 +1,14 @@
 package dev.claudelib.core.text;
 
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 /**
@@ -21,6 +26,13 @@ public final class Colors {
     public static final MiniMessage MM = MiniMessage.miniMessage();
     public static final LegacyComponentSerializer SECTION = LegacyComponentSerializer.builder()
             .character('§').hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+
+    private static final TagResolver FORMATTING = TagResolver.resolver(StandardTags.color(), StandardTags.decorations(),
+            StandardTags.gradient(), StandardTags.rainbow(), StandardTags.transition(), StandardTags.font(),
+            StandardTags.reset());
+    /** An escape, a complete tag with simple arguments (group 1 = name), or a lone special character. */
+    private static final Pattern TAG_OR_ESCAPE = Pattern.compile(
+            "\\\\[<\\\\]|</?([!#a-zA-Z0-9_]+)(?::[^<>'\"\\\\]*)?/?>|[<\\\\]");
 
     private static final int CACHE_LIMIT = 4096;
     private static final int MAX_CACHED_LENGTH = 1024;
@@ -78,8 +90,31 @@ public final class Colors {
         if (text == null || text.isEmpty()) {
             return "";
         }
-        String escaped = text.indexOf('<') >= 0 || text.indexOf('\\') >= 0 ? MM.escapeTags(text) : text;
-        return toMiniMessage(escaped);
+        return toMiniMessage(escape(text));
+    }
+
+    /**
+     * Makes {@code text} literal in MiniMessage. Unlike {@code MiniMessage#escapeTags} it also escapes incomplete
+     * tags and backslashes: two harmless values next to each other could otherwise form one live tag.
+     */
+    public static String escape(String text) {
+        return text.indexOf('<') < 0 && text.indexOf('\\') < 0 ? text
+                : text.replace("\\", "\\\\").replace("<", "\\<");
+    }
+
+    /**
+     * Keeps colour, decoration and font tags of MiniMessage source and makes all other tags (click, hover,
+     * insertion...) literal. Existing escapes ({@code \<}) stay as they are.
+     */
+    public static String formattingOnly(String source) {
+        if (source.indexOf('<') < 0 && source.indexOf('\\') < 0) {
+            return source;
+        }
+        return TAG_OR_ESCAPE.matcher(source).replaceAll(r -> {
+            String s = r.group();
+            boolean keep = r.group(1) != null ? FORMATTING.has(r.group(1).toLowerCase(Locale.ROOT)) : s.length() > 1;
+            return Matcher.quoteReplacement(keep ? s : "\\" + s);
+        });
     }
 
     /** Uncached single-pass conversion. */

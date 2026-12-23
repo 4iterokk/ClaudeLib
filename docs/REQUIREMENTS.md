@@ -23,7 +23,7 @@ Requirements are used in blocks (`view_requirement`, `click_requirement`, `<kind
 | `has exp` | `amount`, `level` (false) | `level: true` compares levels, else total experience points |
 | `has money` | `amount` | Vault balance ≥ amount (false without Vault or for a negative amount) |
 | `is near` | `location: world,x,y,z` (or `world`,`x`,`y`,`z`), `distance` (5) | player within distance |
-| `cooldown` | `key`, `ticks` | not used in the last `ticks` for this menu + key; passing starts the cooldown. Use it in click/open requirements, not in `view_requirement` (which is tested on every render and click) |
+| `cooldown` | `key`, `ticks` | not used in the last `ticks` for this menu + key; passing starts the cooldown. Kept when the player reconnects, lost on a server restart. Use it in click/open requirements, not in `view_requirement` (which is tested on every render and click) |
 | `has next page` | — | current page < max page |
 | `has previous page` | — | current page > 1 |
 

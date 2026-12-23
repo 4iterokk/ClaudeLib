@@ -275,7 +275,7 @@ Modifiers: `<delay=20>`/`<delay=2s>`, `<chance=0-100>`. Full table: `docs/ACTION
 Order: built-in → custom → PAPI → colour parsing. Player-controlled values are escaped
 (no tag injection; `;`, newlines, leading `/` stripped in command actions; `[console]`/`[op]` need one-word values or `{arg:msg...}`). For plugin-controlled
 formatted text (kit names from config) register `PlaceholderProvider.trusted((ctx, key) -> ...)`:
-its values keep their colours (MiniMessage or legacy `&`).
+its values keep their colours (MiniMessage or legacy `&`). `{item:field}` keeps colours but no `<click>`/`<hover>`.
 
 ## Common mistakes
 1. **Missing `depend: [ClaudeLib]`** → `ClaudeLib.api()` throws `IllegalStateException`.

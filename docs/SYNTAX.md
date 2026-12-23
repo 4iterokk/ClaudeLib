@@ -189,7 +189,7 @@ All text (titles, names, lore, messages, `messages.yml`) supports these colour f
 | `{arg:<name>}` | command / `[open]` / `MenuContext` args (empty if missing) |
 | `{state:<key>}` | session variable set by `[set_state]` (empty if missing) |
 | `{ctx:<key>}` | `String.valueOf` of a Java `MenuContext` value |
-| `{item:<field>}` | field of the pagination entry being rendered/clicked |
+| `{item:<field>}` | field of the pagination entry being rendered/clicked; may carry colours, see below |
 | `{<namespace>:<key>}` | custom provider registered by a plugin |
 | `%...%` | PlaceholderAPI, if installed |
 
@@ -197,6 +197,8 @@ Resolution order: built-in → custom providers → PlaceholderAPI → text pars
 `{arg:*}`, `{state:*}`, `{ctx:*}` and custom providers are escaped before MiniMessage parsing, so a
 player cannot inject tags, unless the provider is registered with `PlaceholderProvider.trusted(...)`
 (plugin-controlled formatted text such as kit names; legacy/hex codes in it are converted).
+`{item:*}` values keep colours, decorations, gradients and fonts; other tags (`<click>`, `<hover>`, `<lang>`...) are shown
+as text, because names of shops, clans or auctions often come from players. Write such tags in the menu itself.
 PlaceholderAPI values keep their legacy/hex colours (but cannot inject MiniMessage tags). In command actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`; in `[console]` and `[op]` it must also be a single word, unless written as `{arg:message...}` (see [ACTIONS.md](ACTIONS.md#argument-handling)).
 All placeholders are resolved in one pass: a value that looks like a placeholder is not resolved again. Built-in
 placeholders may be used inside PlaceholderAPI parameters: `%statistic_kill_entity_{arg:mob}%`.

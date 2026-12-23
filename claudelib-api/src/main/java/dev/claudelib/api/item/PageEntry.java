@@ -68,7 +68,8 @@ public final class PageEntry {
     }
 
     /**
-     * Copy with a field, readable as {@code {item:<key>}}.
+     * Copy with a field, readable as {@code {item:<key>}}. Colours and decorations (MiniMessage or
+     * legacy {@code &}) are kept; other tags such as {@code <click>} are shown as text.
      *
      * <pre>{@code entry.field("price", "100"); }</pre>
      *

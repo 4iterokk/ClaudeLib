@@ -165,7 +165,7 @@ public final class MenuListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player p = event.getPlayer();
         lastClick.remove(p.getUniqueId());
-        core.cooldowns().clear(p.getUniqueId());
+        core.cooldowns().purgeExpired();
         core.displays().forget(p);
         core.menus().sessionImpl(p).ifPresent(s -> core.menus().endSession(s, CloseReason.QUIT));
     }

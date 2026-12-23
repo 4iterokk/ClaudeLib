@@ -99,7 +99,7 @@ public final class TextPipeline {
             if (m.group(1) != null) {
                 boolean allWords = m.group(1).endsWith(ALL_WORDS);
                 Value v = lookup.apply(baseName(m.group(1)));
-                sb.append(v == null ? token : escapeValue(token, v.text(), escape, v.trusted(), allWords));
+                sb.append(v == null ? token : escapeValue(token, v.text(), escape, v.trust(), allWords));
                 continue;
             }
             String value = usePapi ? papiValue(token, player, lookup) : null;
@@ -111,7 +111,7 @@ public final class TextPipeline {
                 // PAPI values often carry legacy colours: keep them, but '<' stays literal.
                 sb.append(Colors.legacyToMiniMessage(value));
             } else {
-                sb.append(escapeValue(token, value, escape, false, false));
+                sb.append(escapeValue(token, value, escape, Trust.NONE, false));
             }
         }
         return sb.append(text, pos, text.length()).toString();
@@ -150,7 +150,13 @@ public final class TextPipeline {
         return name.endsWith(ALL_WORDS) ? name.substring(0, name.length() - ALL_WORDS.length()) : name;
     }
 
-    private record Value(String text, boolean trusted) {
+    /** How far a value may format text: not at all, colours and decorations only, or with any tag. */
+    private enum Trust { NONE, FORMATTING, FULL }
+
+    private record Value(String text, Trust trust) {
+        Value(String text, boolean trusted) {
+            this(text, trusted ? Trust.FULL : Trust.NONE);
+        }
     }
 
     /** Built-in placeholder names (for docs / registry dump). */
@@ -195,7 +201,7 @@ public final class TextPipeline {
             case "arg" -> ctx.context().arg(rest).map(v -> new Value(v, false)).orElse(new Value("", true));
             case "state" -> new Value(session.flatMap(s -> s.state(rest)).orElse(""), false);
             case "ctx" -> ctx.context().raw(rest).map(v -> new Value(String.valueOf(v), false)).orElse(null);
-            case "item" -> ctx.entry().flatMap(e -> e.field(rest)).map(v -> new Value(trustedText(v), true)).orElse(null);
+            case "item" -> ctx.entry().flatMap(e -> e.field(rest)).map(v -> new Value(trustedText(v), Trust.FORMATTING)).orElse(null);
             default -> custom(ns, rest, ctx);
         };
     }
@@ -224,10 +230,14 @@ public final class TextPipeline {
         return Colors.toMiniMessage(value);
     }
 
-    private static String escapeValue(String token, String value, Escape escape, boolean trusted, boolean allWords) {
+    private static String escapeValue(String token, String value, Escape escape, Trust trust, boolean allWords) {
         return switch (escape) {
             case NONE -> value;
-            case MINIMESSAGE -> trusted ? value : MM.escapeTags(value);
+            case MINIMESSAGE -> switch (trust) {
+                case NONE -> Colors.escape(value);
+                case FORMATTING -> Colors.formattingOnly(value);
+                case FULL -> value;
+            };
             case COMMAND -> sanitizeCommand(value);
             case COMMAND_LINE -> allWords ? sanitizeCommand(value) : singleWord(token, sanitizeCommand(value));
         };

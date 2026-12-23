@@ -18,11 +18,17 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 /** Shared state and logic of all hologram backends. Main thread only. */
 public abstract class BaseHologram implements Hologram {
+
+    private static final double DEFAULT_REACH = 3;
+    /** Same tolerance for movement and latency as the vanilla server. */
+    private static final double REACH_BUFFER = 3;
 
     protected final HologramServiceImpl service;
     private final Plugin owner;
@@ -153,6 +159,28 @@ public abstract class BaseHologram implements Hologram {
 
     protected boolean clickable() {
         return onClick.isPresent() || script != null;
+    }
+
+    /**
+     * Whether {@code player} could really have clicked line {@code line}. The server checks the distance for its own
+     * entities; client-side ones have only the client's word, so {@code PACKET} is checked here like vanilla does.
+     */
+    protected boolean canClick(Player player, int line) {
+        if (type != HologramType.PACKET) {
+            return true;
+        }
+        if (line >= lines.size() || player.getWorld() != location.getWorld()) {
+            return false;
+        }
+        double bottom = location.getY() + bottoms()[line];
+        double half = settings.clickWidth() / 2;
+        Location eye = player.getEyeLocation();
+        double dx = Math.max(0, Math.abs(eye.getX() - location.getX()) - half);
+        double dz = Math.max(0, Math.abs(eye.getZ() - location.getZ()) - half);
+        double dy = Math.max(0, Math.max(bottom - eye.getY(), eye.getY() - bottom - height(line)));
+        AttributeInstance range = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        double reach = (range == null ? DEFAULT_REACH : range.getValue()) + REACH_BUFFER;
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
     }
 
     // ---- Hologram --------------------------------------------------------------------------

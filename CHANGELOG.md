@@ -15,12 +15,19 @@ Security release: ordinary players could abuse some menu configurations. Updatin
 - **Unpaid goods:** a failed `[take_money]` / `[give_money]` stops the rest of the action list, and an item whose
   `view_requirement` no longer passes cannot be clicked (the menu re-renders).
 - **Amounts:** `[take_money]`, `[give_money]` and `has money` reject negative, infinite and non-numeric amounts.
+- **Cooldowns:** the `cooldown` requirement is no longer reset by reconnecting.
+- **Remote hologram clicks:** `PACKET` holograms only accept clicks within interaction range of players who see them.
+- **Head lookups:** offline `skull_owner` / `head-` names are looked up by at most 2 threads, 100 at once and then one per
+  second, and the caches are bounded. Names that were not found are tried again after 10 minutes instead of never.
+- **Tag injection:** `{item:field}` values can no longer add `<click>`, `<hover>` and similar tags, and two neighbouring
+  values cannot form a tag together (`{arg:a}{arg:b}`).
 
 ### Behaviour changes to check in your menus
 - Free text in a console command needs `...`: `[console] mail send {player} {arg:message...}`. Without it a value with
   spaces (or an empty one) is refused with a warning. PlaceholderAPI values with spaces are always refused there.
 - A PlaceholderAPI placeholder stored in a value (for example in an `{item:field}`) is shown as text. Write it in the menu.
 - `view_requirement` is tested on click too, so do not put a `cooldown` in it.
+- `{item:field}` shows tags other than colours, decorations, gradients and fonts as text (`<lang:...>` too).
 
 ## 2.2
 
