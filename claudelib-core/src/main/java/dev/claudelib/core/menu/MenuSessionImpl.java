@@ -255,15 +255,32 @@ public final class MenuSessionImpl implements MenuSession {
             }
         }
         if (!handled) {
-            for (MenuItemDefinition item : candidates.get(slot)) {
-                if (core.evaluator().test(item.viewRequirement(), ctx, false)) {
-                    slotItems[slot] = item;
-                    stack = safeRender(() -> core.renderer().render(item.item(), ctx), "item " + item.key());
-                    break;
-                }
+            MenuItemDefinition item = visibleItem(slot, ctx);
+            if (item != null) {
+                slotItems[slot] = item;
+                stack = safeRender(() -> core.renderer().render(item.item(), ctx), "item " + item.key());
             }
         }
         inventory.setItem(slot, stack);
+    }
+
+    /** The item whose view requirement passes right now, or null. */
+    private MenuItemDefinition visibleItem(int slot, Ctx ctx) {
+        for (MenuItemDefinition item : candidates.get(slot)) {
+            if (core.evaluator().test(item.viewRequirement(), ctx, false)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether the slot no longer shows what it should: conditions may have changed since it was rendered.
+     * Pagination entries have no view requirement and are never stale.
+     */
+    public boolean isStale(int slot) {
+        return slotItems[slot] != null && slotEntries[slot] == null
+                && visibleItem(slot, Ctx.of(core, this)) != slotItems[slot];
     }
 
     private ItemStack safeRender(java.util.function.Supplier<ItemStack> render, String what) {

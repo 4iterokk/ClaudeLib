@@ -15,7 +15,8 @@ import java.util.logging.Level;
  *       at the first failing non-optional entry.</li>
  *   <li>With it: at least that many entries must pass ({@code stop_at_success} stops once reached).</li>
  *   <li>Entry success/deny actions and block deny actions only run when {@code runActions} is true
- *       (open and click requirements, not view requirements).</li>
+ *       (open and click requirements, not view requirements). An entry whose success actions
+ *       abort (failed {@code [take_money]}) counts as failed.</li>
  * </ul>
  */
 public final class RequirementEvaluator {
@@ -36,11 +37,11 @@ public final class RequirementEvaluator {
         boolean failed = false;
         for (RequirementEntry entry : block.entries()) {
             boolean ok = testOne(entry, ctx);
+            if (ok && runActions) {
+                ok = core.actions().runAll(entry.successActions(), ctx);
+            }
             if (ok) {
                 passed++;
-                if (runActions) {
-                    core.actions().runAll(entry.successActions(), ctx);
-                }
                 if (minimum != null && block.stopAtSuccess() && passed >= minimum) {
                     break;
                 }

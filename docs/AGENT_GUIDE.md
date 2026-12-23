@@ -273,7 +273,7 @@ Modifiers: `<delay=20>`/`<delay=2s>`, `<chance=0-100>`. Full table: `docs/ACTION
 `{player}` `{player_uuid}` `{player_displayname}` `{player_world}` `{menu_id}` `{page}` `{max_page}`
 `{arg:name}` `{state:key}` `{ctx:key}` `{item:field}` `{yourplugin:key}` and PlaceholderAPI `%...%`.
 Order: built-in → custom → PAPI → colour parsing. Player-controlled values are escaped
-(no tag injection; `;`, newlines and leading `/` stripped in command actions). For plugin-controlled
+(no tag injection; `;`, newlines, leading `/` stripped in command actions; `[console]`/`[op]` need one-word values or `{arg:msg...}`). For plugin-controlled
 formatted text (kit names from config) register `PlaceholderProvider.trusted((ctx, key) -> ...)`:
 its values keep their colours (MiniMessage or legacy `&`).
 
@@ -282,7 +282,7 @@ its values keep their colours (MiniMessage or legacy `&`).
 2. **Bare ids for other plugins' menus** — `[open] kits` tries *your* namespace, then a unique `kits` in any plugin; if several plugins have it, use `[open] otherplugin:kits`.
 3. **Requirement entries not under `requirements:`** — a block is `{ requirements: { name: { type: ... } } }`.
 4. **Priority backwards** — *lower* number wins. Fillers should have a *high* number (e.g. 100).
-5. **Expecting `view_requirement` deny actions to run** — they never do (they would spam on render).
+5. **Expecting `view_requirement` deny actions to run** — they never do. **Payment after the goods** — put `[take_money]` first: its failure stops the list.
 6. **Opening/closing inventories yourself in a click handler** — use `ctx.run("[open] x")` or `ctx.session().close()`.
 7. **Modifying `session.inventory()` directly** — it is re-rendered; use state + `refresh()`.
 8. **Registering actions after loading menus** — built-in typos (`[mesage]`) are errors. Register extensions *before* `loadDirectory`.

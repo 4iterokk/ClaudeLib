@@ -90,7 +90,7 @@ WARNING kits.yml:4 update_intervl: Unknown key 'update_intervl' (ignored) (did y
 | `banner_patterns` | list | `COLOR:PATTERN`, e.g. `RED:STRIPE_TOP`. |
 | `trim` | text | `material:pattern`, e.g. `gold:sentry`. |
 | `nbt_pdc` | map | `namespace:key: value` stored as PDC strings (placeholders allowed). |
-| `view_requirement` | block | Decides visibility. Its success/deny actions never run. |
+| `view_requirement` | block | Decides visibility. Its success/deny actions never run. Checked again on click: if the slot should now show something else, the menu re-renders and the click does nothing. |
 | `click_requirement` | block | Checked before any click handler of this item. |
 | `click_commands` | action list | Runs for any click without a more specific handler. |
 | `<kind>_commands` | action list | Kinds: `left_click`, `right_click`, `shift_left_click`, `shift_right_click`, `middle_click`, `drop_click`, `number_key`. A specific kind with actions wins over `click_commands`. |
@@ -197,7 +197,9 @@ Resolution order: built-in → custom providers → PlaceholderAPI → text pars
 `{arg:*}`, `{state:*}`, `{ctx:*}` and custom providers are escaped before MiniMessage parsing, so a
 player cannot inject tags, unless the provider is registered with `PlaceholderProvider.trusted(...)`
 (plugin-controlled formatted text such as kit names; legacy/hex codes in it are converted).
-PlaceholderAPI values keep their legacy/hex colours (but cannot inject MiniMessage tags). In command actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`.
+PlaceholderAPI values keep their legacy/hex colours (but cannot inject MiniMessage tags). In command actions (`[console]`, `[player]`, ...) every substituted value loses `;`, newlines and leading `/`; in `[console]` and `[op]` it must also be a single word, unless written as `{arg:message...}` (see [ACTIONS.md](ACTIONS.md#argument-handling)).
+All placeholders are resolved in one pass: a value that looks like a placeholder is not resolved again. Built-in
+placeholders may be used inside PlaceholderAPI parameters: `%statistic_kill_entity_{arg:mob}%`.
 Unknown placeholders are left as written.
 
 ## Pagination

@@ -146,7 +146,7 @@ public final class BuiltinRequirements {
             String amount = cfg.requireString("amount");
             return ctx -> {
                 double need = number(ctx.resolve(amount));
-                return !Double.isNaN(need) && core.vault().has(ctx.player(), need);
+                return Double.isFinite(need) && need >= 0 && core.vault().has(ctx.player(), need);
             };
         }, "amount: <n> (needs Vault)");
 
@@ -228,7 +228,8 @@ public final class BuiltinRequirements {
         };
     }
 
-    static double number(String s) {
+    /** Number from a config or placeholder value ({@code 1,000} = 1000); NaN if it is not one. */
+    public static double number(String s) {
         try {
             return Double.parseDouble(s.trim().replace(",", "").toLowerCase(Locale.ROOT));
         } catch (NumberFormatException e) {

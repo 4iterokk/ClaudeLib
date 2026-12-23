@@ -437,9 +437,10 @@ ClaudeCommand.builder(this, "duel")
 2. Never give menu items to players; menu items carry a PDC marker `claudelib:menu_item`. A listener removes any such item found in a player inventory on join/close (defense in depth).
 3. Close all sessions on `ClaudeLib` disable and on owning-plugin disable.
 4. Global per-player click cooldown to prevent macro spam of console actions.
-5. Escape player-controlled strings before MiniMessage parsing; never pass raw args into `[console]` without placeholder escaping of `;`, newlines and leading `/`.
+5. Escape player-controlled strings before MiniMessage parsing; never pass raw args into `[console]` without placeholder escaping of `;`, newlines and leading `/`; in `[console]`/`[op]` a value is one word and no selector unless written `{name...}`. Values are never re-scanned for placeholders.
 6. `[op]` action disabled by default.
 7. Opening a menu from inside a click handler is scheduled for the next tick (avoids Bukkit inventory state bugs).
+8. A failed payment stops the rest of its action list; an item whose `view_requirement` no longer passes is not clickable.
 
 ---
 

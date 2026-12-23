@@ -95,6 +95,8 @@ public final class CompiledAction implements ClickAction {
     private void safeRun(Ctx ctx) {
         try {
             registry.execute(this, ctx);
+        } catch (ActionAbortException e) {
+            registry.aborted(line, ctx, e);
         } catch (RuntimeException e) {
             registry.core().plugin().getLogger().log(java.util.logging.Level.WARNING,
                     "Delayed action '" + line + "' failed", e);

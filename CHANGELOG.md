@@ -3,6 +3,25 @@
 All notable changes to ClaudeLib. The public API (`claudelib-api`) follows semantic versioning:
 breaking API changes require a major version bump and an entry here.
 
+## 2.2.1
+
+Security release: ordinary players could abuse some menu configurations. Updating is recommended.
+
+### Fixed
+- **Placeholder injection:** values (`{arg:x}`, display names, `{state:x}`...) are no longer scanned for
+  PlaceholderAPI placeholders. `[title] -subtitle:` no longer parses its value as a template.
+- **Console argument injection:** in `[console]` and `[op]` a value must be one word and not a selector.
+  `[open] menu {arg:a} 100` keeps every value in its own argument.
+- **Unpaid goods:** a failed `[take_money]` / `[give_money]` stops the rest of the action list, and an item whose
+  `view_requirement` no longer passes cannot be clicked (the menu re-renders).
+- **Amounts:** `[take_money]`, `[give_money]` and `has money` reject negative, infinite and non-numeric amounts.
+
+### Behaviour changes to check in your menus
+- Free text in a console command needs `...`: `[console] mail send {player} {arg:message...}`. Without it a value with
+  spaces (or an empty one) is refused with a warning. PlaceholderAPI values with spaces are always refused there.
+- A PlaceholderAPI placeholder stored in a value (for example in an `{item:field}`) is shown as text. Write it in the menu.
+- `view_requirement` is tested on click too, so do not put a `cooldown` in it.
+
 ## 2.2
 
 ### Added

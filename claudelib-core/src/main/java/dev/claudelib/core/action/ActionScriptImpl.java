@@ -84,9 +84,7 @@ final class ActionScriptImpl implements ActionScript {
             return;
         }
         Ctx ctx = Ctx.of(registry.core(), player, registry.standaloneMenu(owner), context, null);
-        for (CompiledAction a : actions) {
-            registry.run(a, ctx);
-        }
+        registry.runAll(actions, ctx);
     }
 
     @Override
@@ -94,8 +92,8 @@ final class ActionScriptImpl implements ActionScript {
         if (!(ctx instanceof Ctx c)) {
             throw new IllegalArgumentException("Foreign ActionContext implementation");
         }
-        for (CompiledAction a : actions) {
-            registry.run(a, c);
+        if (!registry.runAll(actions, c)) {
+            throw new ActionAbortException("nested action script stopped"); // stop the surrounding list too
         }
     }
 

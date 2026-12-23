@@ -39,8 +39,20 @@ themselves are resolved with command sanitizing.
 
 Placeholders in the arguments are resolved for the acting player. Text actions (`message`,
 `broadcast`, `actionbar`, `title`, `bossbar`) escape player-controlled values before MiniMessage parsing.
-Command-like actions sanitise every substituted value: `;`, newlines and a leading `/` are removed,
-so `{arg:x}` can never chain or add commands.
+Command-like actions sanitise every substituted value: `;`, newlines and a leading `/` are removed.
+Substituted values are never scanned for placeholders again: an argument `%some_placeholder%` stays text.
+
+**`[console]` and `[op]`** run with elevated permissions, so each placeholder (`%...%` too) must also resolve to
+**exactly one word** that is not a selector (`@a`, `*`). Otherwise `/pay Me 1000000` would turn
+`[console] eco give {arg:target} 10` into `eco give Me 1000000 10`. An unsafe command is not run, a warning is
+logged once, and the rest of the action list is skipped. Where the command really takes free text (always the last
+argument), opt in with `...`: `[console] mail send {arg:target} {arg:message...}`. Never use `...` for a value
+that is followed by more arguments. PlaceholderAPI values have no opt-in.
+
+**Stopping the list.** When `[take_money]` or `[give_money]` fails (not enough money, no economy, a negative or
+invalid amount) or an unsafe `[console]`/`[op]` command is refused, the remaining actions of the same list do not
+run, so put the payment first. A `<delay=...>` action runs after the list has finished and cannot stop it:
+never delay the payment. In `success_commands` such a failure makes the requirement fail.
 
 ## Built-in actions
 
@@ -63,14 +75,14 @@ online player) or `-world` (players in the same world), optionally filtered with
 | `[bossbar_hide]` | `[id]` · receivers | Hide one bar, or every bar shown by `[bossbar]`. |
 | `[effect]` | `type` · `-duration`/`-d` `-amplifier`/`-a` `-infinite` `-ambient` `-hide-particles` `-hide-icon` · receivers | `[effect] speed -d:30s -a:1`. Defaults: 30s, amplifier 0 (level I). |
 | `[remove_effect]` | `type` or `all` · receivers | `[remove_effect] poison` |
-| `[open]` | `menu [args...]` | Menu = its `id:` (default: file name). `[open] stats {player}` checks the current plugin first, then a unique match in any plugin; `[open] shop:main` is exact. Args map onto the target's `args:`. |
+| `[open]` | `menu [args...]` | One written word is one argument, even if its value contains spaces. Menu = its `id:` (default: file name). `[open] stats {player}` checks the current plugin first, then a unique match in any plugin; `[open] shop:main` is exact. Args map onto the target's `args:`. |
 | `[back]` | — | Reopen the previous menu (page and state restored). Closes if there is no history. |
 | `[close]` | — | Close the menu (runs `close_commands`). |
 | `[refresh]` | — | Re-render all items (and title). |
 | `[page]` | `next`, `prev`, `first`, `last`, `<n>` | Pagination. |
 | `[connect]` | server | BungeeCord/Velocity `Connect` plugin message. |
-| `[give_money]` | amount | Vault deposit (needs Vault + an economy plugin). |
-| `[take_money]` | amount | Vault withdraw. Pair with a `has money` requirement. |
+| `[give_money]` | amount | Vault deposit (needs Vault + an economy plugin). Failure stops the list. |
+| `[take_money]` | amount | Vault withdraw; `0` is free. Failure stops the list. Pair with a `has money` requirement to tell the player why. |
 | `[set_state]` | `key=value` | Session variable, read with `{state:key}`. Empty value removes it. Follow with `[refresh]` to show changes. |
 | `[particle]` | `type` · `-count`/`-c` `-spread`/`-s` `-speed` `-y` `-color` `-to` `-size` `-material`/`-m` `-force` `-self` | Particles 1 block above the player's feet (`-y` changes it), seen by players within 32 blocks or only the player with `-self`: `[particle] flame -c:20 -s:0.4 -speed:0.02`, `[particle] dust -color:#FF0000 -size:1.5 -c:10 -s:0.3`, `[particle] block -m:diamond_block -c:30 -s:0.5`. `minecraft:` optional. Uses the packet backend when packetevents is installed. See [PARTICLES.md](PARTICLES.md). |
 | `[particle_animation]` | `plugin:id` · `-follow` `-self` | Plays a named animation (`ParticleService.register`) at the player's position, or moving with them (`-follow`). Built-ins: `claudelib:ban`, `kick`, `freeze`, `celebrate`, `teleport`, `aura` (bare ids work when unique). |

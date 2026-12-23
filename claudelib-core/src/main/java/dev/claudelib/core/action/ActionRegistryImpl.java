@@ -14,6 +14,7 @@ import dev.claudelib.core.Core;
 import dev.claudelib.core.Ctx;
 import dev.claudelib.core.registry.OwnedRegistry;
 import dev.claudelib.core.text.TextPipeline;
+import dev.claudelib.core.text.UnsafeValueException;
 import dev.claudelib.core.util.Keys;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -112,7 +113,7 @@ public final class ActionRegistryImpl implements ActionRegistry {
             return ActionType.ArgumentMode.TEMPLATE;
         }
         return switch (escape) {
-            case COMMAND -> ActionType.ArgumentMode.COMMAND;
+            case COMMAND, COMMAND_LINE -> ActionType.ArgumentMode.COMMAND;
             case NONE, MINIMESSAGE -> ActionType.ArgumentMode.PLAIN;
         };
     }
@@ -271,23 +272,41 @@ public final class ActionRegistryImpl implements ActionRegistry {
         }
     }
 
-    public void runAll(List<ClickAction> actions, Ctx ctx) {
+    /**
+     * Runs actions in order; an aborting one (failed payment, unsafe command) stops the rest.
+     *
+     * @return false if the list was aborted
+     */
+    public boolean runAll(List<? extends ClickAction> actions, Ctx ctx) {
         for (ClickAction action : actions) {
-            run(action, ctx);
+            if (!run(action, ctx)) {
+                return false;
+            }
         }
+        return true;
     }
 
-    public void run(ClickAction action, Ctx ctx) {
+    /** @return false if the action aborted its list (ordinary failures are logged and do not) */
+    public boolean run(ClickAction action, Ctx ctx) {
         try {
             if (action instanceof ScriptAction script) {
                 runLine(script.line(), ctx);
             } else {
                 action.execute(ctx);
             }
+        } catch (ActionAbortException e) {
+            aborted(action.toString(), ctx, e);
+            return false;
         } catch (RuntimeException e) {
             core.plugin().getLogger().log(java.util.logging.Level.WARNING,
                     "Action failed in menu " + ctx.menu().id() + " for " + ctx.player().getName(), e);
         }
+        return true;
+    }
+
+    void aborted(String line, Ctx ctx, ActionAbortException e) {
+        core.plugin().getLogger().fine(() -> line + " stopped its action list in menu " + ctx.menu().id() + " for "
+                + ctx.player().getName() + ": " + e.getMessage());
     }
 
     void execute(CompiledAction action, Ctx ctx) {
@@ -300,14 +319,22 @@ public final class ActionRegistryImpl implements ActionRegistry {
         Def def = found.get();
         ActionArgs raw = action.split(def.type());
         TextPipeline.Escape escape = def.escape();
-        String text = escape == null ? raw.text() : core.text().resolve(raw.text(), ctx, escape);
+        String text;
+        try {
+            text = escape == null ? raw.text() : core.text().resolve(raw.text(), ctx, escape);
+        } catch (UnsafeValueException e) {
+            warnOnce("unsafe:" + action.line(), core.plugin(), "Not running '" + action.line() + "' (menu "
+                    + ctx.menu().id() + "): " + e.getMessage()
+                    + ". Write {name...} if the command really takes free text there.");
+            throw new ActionAbortException(e.getMessage());
+        }
         ActionArgs args = null;
         if (!def.type().flags().isEmpty()) {
             Map<String, String> flags = new LinkedHashMap<>();
             raw.flags().forEach((k, v) -> flags.put(k, core.text().resolve(v, ctx, TextPipeline.Escape.COMMAND)));
             args = ActionArgs.of(text, flags);
         }
-        def.handler().execute(ctx.withArguments(text, args));
+        def.handler().execute(ctx.withArguments(text, args, raw));
     }
 
     Core core() {

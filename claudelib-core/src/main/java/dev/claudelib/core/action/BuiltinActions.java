@@ -11,6 +11,7 @@ import dev.claudelib.api.particle.ParticleTarget;
 import dev.claudelib.core.Core;
 import dev.claudelib.core.Ctx;
 import dev.claudelib.core.menu.MenuSessionImpl;
+import dev.claudelib.core.requirement.BuiltinRequirements;
 import dev.claudelib.core.text.TextPipeline;
 import dev.claudelib.core.text.TextPipeline.Escape;
 import dev.claudelib.core.util.Keys;
@@ -63,7 +64,7 @@ public final class BuiltinActions {
             if (!cmd.isEmpty()) {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
             }
-        }, "[console] <command> — run as console", Escape.COMMAND);
+        }, "[console] <command> — run as console", Escape.COMMAND_LINE);
 
         r.registerBuiltin("op", ctx -> {
             if (!core.config().allowOpAction()) {
@@ -83,7 +84,7 @@ public final class BuiltinActions {
                     p.setOp(false);
                 }
             }
-        }, "[op] <command> — run as the player with temporary op (disabled by default)", Escape.COMMAND);
+        }, "[op] <command> — run as the player with temporary op (disabled by default)", Escape.COMMAND_LINE);
 
         ActionFlag all = ActionFlag.toggle("all", "Every online player");
         ActionFlag world = ActionFlag.toggle("world", "Every player in the player's world");
@@ -145,7 +146,7 @@ public final class BuiltinActions {
                     ActionArgs args = ctx.args();
                     String[] parts = ctx.argument().split(";", -1);
                     Component title = ctx.text(parts[0]);
-                    String subRaw = args.flag("subtitle").orElse(parts.length > 1 ? parts[1] : "");
+                    String subRaw = ctx.rawFlag("subtitle").orElse(parts.length > 1 ? parts[1] : "");
                     Component sub = subRaw.isEmpty() ? Component.empty() : ctx.text(subRaw);
                     int in = args.ticks("in", parts.length > 2 ? ticksOr(ctx.resolve(parts[2]), 10) : 10);
                     int stay = args.ticks("stay", parts.length > 3 ? ticksOr(ctx.resolve(parts[3]), 40) : 40);
@@ -370,7 +371,9 @@ public final class BuiltinActions {
                 .build());
 
         r.registerBuiltin("open", ctx -> {
-            String[] parts = ctx.argument().trim().split("\\s+");
+            // Split the template first: one written word is one argument, whatever its value contains.
+            String[] parts = Arrays.stream(ctx.argument().trim().split("\\s+"))
+                    .map(word -> core.text().resolve(word, ctx, Escape.COMMAND)).toArray(String[]::new);
             if (parts.length == 0 || parts[0].isEmpty()) {
                 return;
             }
@@ -382,7 +385,7 @@ public final class BuiltinActions {
             }
             String[] values = Arrays.copyOfRange(parts, 1, parts.length);
             core.menus().open(ctx.player(), target.get(), argsContext(target.get(), values));
-        }, "[open] <menu|plugin:menu> [args...]", Escape.COMMAND);
+        }, "[open] <menu|plugin:menu> [args...]", null);
 
         r.registerBuiltin("back", ctx -> ctx.sessionImpl().ifPresent(s -> core.menus().back(s)),
                 "[back] — reopen the previous menu", Escape.NONE);
@@ -559,22 +562,23 @@ public final class BuiltinActions {
         return ActionArgs.parseTicks(s).orElse(def);
     }
 
+    /** Moves money; anything but success stops the rest of the action list, so unpaid goods are never handed out. */
     private static void money(Core core, Ctx ctx, boolean give) {
+        String action = give ? "give_money" : "take_money";
         if (!core.vault().available()) {
-            core.plugin().getLogger().warning("[" + (give ? "give" : "take") + "_money] needs Vault with an economy");
-            return;
+            warn(core, action, ctx, "needs Vault with an economy");
+            throw new ActionAbortException("no economy");
         }
-        double amount;
-        try {
-            amount = Double.parseDouble(ctx.argument().trim());
-        } catch (NumberFormatException e) {
-            core.plugin().getLogger().warning("Money action needs a number, got '" + ctx.argument() + "'");
-            return;
+        double amount = BuiltinRequirements.number(ctx.argument());
+        if (!Double.isFinite(amount) || amount < 0) {
+            warn(core, action, ctx, "needs a number that is not negative");
+            throw new ActionAbortException("bad amount");
         }
-        if (give) {
-            core.vault().give(ctx.player(), amount);
-        } else {
-            core.vault().take(ctx.player(), amount);
+        if (amount == 0) {
+            return; // free
+        }
+        if (!(give ? core.vault().give(ctx.player(), amount) : core.vault().take(ctx.player(), amount))) {
+            throw new ActionAbortException("the economy refused the transaction");
         }
     }
 

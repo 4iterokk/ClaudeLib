@@ -17,6 +17,7 @@ dependencies {
     // MockBukkit does not ship paper-api; it targets the latest 1.21.x API.
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3")
+    testImplementation("com.github.MilkBowl:VaultAPI:1.7.1") { isTransitive = false }
 }
 
 tasks {

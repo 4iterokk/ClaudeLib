@@ -96,6 +96,10 @@ public final class MenuListener implements Listener {
     }
 
     private void dispatch(MenuSessionImpl session, int slot, ClickType type) {
+        if (session.isStale(slot)) {
+            session.refresh(); // show the current state instead of running an outdated item
+            return;
+        }
         Optional<MenuItemDefinition> item = session.itemAt(slot);
         Optional<PageEntry> entry = session.entryAt(slot);
         MenuClickEvent api = new MenuClickEvent(session, slot, type, session.itemKeyAt(slot).orElse(null));
@@ -119,7 +123,9 @@ public final class MenuListener implements Listener {
             }
             Optional<ClickHandler> handler = def.handlerFor(kind);
             if (handler.isPresent()) {
-                core.actions().runAll(handler.get().actions(), ctx);
+                if (!core.actions().runAll(handler.get().actions(), ctx)) {
+                    return;
+                }
             }
         }
         if (entry.isPresent() && entry.get().onClick().isPresent() && !session.isClosed()) {

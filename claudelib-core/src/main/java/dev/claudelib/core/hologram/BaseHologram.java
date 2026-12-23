@@ -137,12 +137,7 @@ public abstract class BaseHologram implements Hologram {
             return Component.empty();
         }
         String source = TextPipeline.toSource(raw, settings.textFormat());
-        if (viewer != null && source.indexOf('{') >= 0) {
-            source = source.replace("{player}", Colors.MM.escapeTags(viewer.getName()))
-                    .replace("{player_uuid}", viewer.getUniqueId().toString())
-                    .replace("{player_displayname}", Colors.MM.serialize(viewer.displayName()));
-        }
-        source = service.core().text().resolvePapi(source, viewer, TextPipeline.Escape.MINIMESSAGE);
+        source = service.core().text().resolveViewer(source, viewer, TextPipeline.Escape.MINIMESSAGE);
         return Colors.parseMiniMessage(source);
     }
 

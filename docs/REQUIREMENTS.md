@@ -21,9 +21,9 @@ Requirements are used in blocks (`view_requirement`, `click_requirement`, `<kind
 | `>` `>=` `<` `<=` | `input`, `output` | numeric comparison (false if not numbers) |
 | `has item` | `material`, `amount` (1), `name`, `lore` | inventory holds `amount` of `material` whose name / a lore line *contains* the given plain text |
 | `has exp` | `amount`, `level` (false) | `level: true` compares levels, else total experience points |
-| `has money` | `amount` | Vault balance ≥ amount (false without Vault) |
+| `has money` | `amount` | Vault balance ≥ amount (false without Vault or for a negative amount) |
 | `is near` | `location: world,x,y,z` (or `world`,`x`,`y`,`z`), `distance` (5) | player within distance |
-| `cooldown` | `key`, `ticks` | not used in the last `ticks` for this menu + key; passing starts the cooldown |
+| `cooldown` | `key`, `ticks` | not used in the last `ticks` for this menu + key; passing starts the cooldown. Use it in click/open requirements, not in `view_requirement` (which is tested on every render and click) |
 | `has next page` | — | current page < max page |
 | `has previous page` | — | current page > 1 |
 

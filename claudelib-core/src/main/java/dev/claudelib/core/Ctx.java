@@ -30,9 +30,11 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
     private final int slot;
     private final String argument;
     private final ActionArgs args;
+    private final ActionArgs rawArgs;
 
     private Ctx(Core core, Player player, MenuDefinition menu, MenuContext context, MenuSessionImpl session,
-                PageEntry entry, ClickKind kind, int slot, String argument, ActionArgs args) {
+                PageEntry entry, ClickKind kind, int slot, String argument, ActionArgs args,
+                ActionArgs rawArgs) {
         this.core = core;
         this.player = player;
         this.menu = menu;
@@ -43,10 +45,11 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
         this.slot = slot;
         this.argument = argument;
         this.args = args;
+        this.rawArgs = rawArgs;
     }
 
     public static Ctx of(Core core, Player player, MenuDefinition menu, MenuContext context, MenuSessionImpl session) {
-        return new Ctx(core, player, menu, context, session, null, null, -1, "", null);
+        return new Ctx(core, player, menu, context, session, null, null, -1, "", null, null);
     }
 
     public static Ctx of(Core core, MenuSessionImpl session) {
@@ -54,24 +57,27 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
     }
 
     public Ctx withEntry(PageEntry entry) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args, rawArgs);
     }
 
     public Ctx withClick(ClickKind kind, int slot) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args, rawArgs);
     }
 
     public Ctx withArgument(String argument) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, null);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, null, null);
     }
 
-    /** @param args parsed arguments, {@code null} = parse {@code argument} leniently on demand */
-    public Ctx withArguments(String argument, ActionArgs args) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
+    /**
+     * @param args    parsed arguments, {@code null} = parse {@code argument} leniently on demand
+     * @param rawArgs the same arguments with unresolved placeholders
+     */
+    public Ctx withArguments(String argument, ActionArgs args, ActionArgs rawArgs) {
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args, rawArgs);
     }
 
     public Ctx withSession(MenuSessionImpl session) {
-        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args);
+        return new Ctx(core, player, menu, context, session, entry, kind, slot, argument, args, rawArgs);
     }
 
     public Core core() {
@@ -125,6 +131,14 @@ public final class Ctx implements ActionContext, RequirementContext, Placeholder
     @Override
     public ActionArgs args() {
         return args != null ? args : ActionArgs.parse(argument);
+    }
+
+    /**
+     * A flag as written in the action line. Flags shown as text must be formatted from this: passing a resolved
+     * value to {@link #text} would parse player input as a template.
+     */
+    public Optional<String> rawFlag(String name) {
+        return rawArgs == null ? Optional.empty() : rawArgs.flag(name);
     }
 
     @Override
